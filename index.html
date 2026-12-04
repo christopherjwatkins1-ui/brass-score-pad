@@ -49,6 +49,7 @@ select.b{appearance:auto;padding-right:8px}
   <div class="grp">
     <button class="b" id="dot" aria-pressed="false" title="Dotted (D)">Dotted</button>
     <button class="b" id="rest" aria-pressed="false" title="Rest (R)">Rest</button>
+    <button class="b" id="tie" aria-pressed="false" title="Tie (T): with a note selected, tie it to the next note; otherwise add a tied note to the end of the active part"><svg viewBox="0 0 22 10" style="width:22px;height:10px"><path d="M1 2C6 9 16 9 21 2C16 6 6 6 1 2z" fill="currentColor" stroke="currentColor" stroke-width="1"/></svg>Tie</button>
   </div>
   <span class="sep"></span>
   <div class="grp" id="accs"></div>
@@ -86,6 +87,7 @@ select.b{appearance:auto;padding-right:8px}
 .n .ac{font:20px "DejaVu Sans","Segoe UI Symbol",serif}
 .n.sel,.n.play{--c:var(--brass)}
 .n .hit{fill:transparent}
+.tie{fill:var(--ink);stroke:var(--ink);stroke-width:.6;pointer-events:none}
 .ghost{fill:var(--brass);opacity:.35;pointer-events:none}
 .status{margin:6px 4px 0;font-size:15px;color:var(--mute);min-height:1.6em}
 .status b{color:var(--ink);font-weight:600}
@@ -119,8 +121,12 @@ select.b{appearance:auto;padding-right:8px}
   <button class="b" id="del" title="Delete selected note, or the last note of the active part (Backspace)">Delete</button>
   <button class="b" id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button class="b" id="clear">Clear all</button>
+  <span class="sep"></span>
+  <button class="b" id="saveF" title="Save this score to a file on your device (Ctrl+S)">Save</button>
+  <button class="b" id="loadF" title="Load a score from a saved file (Ctrl+O)">Load</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
 </div>
-<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental or pitch. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). Turn parts off under "Playing" to play along with the others. Your score is kept in this browser only.</p>
+<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental or pitch. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Turn parts off under "Playing" to play along with the others. Your work is kept in this browser automatically; press Save to download it as a file, and Load to open a saved file later or on another device.</p>
 </main>
 
 <script>
@@ -155,6 +161,10 @@ const pname=(d,alt)=>LET[deg(d)]+(alt?ASYM[alt]:'')+(4+oct(d));
 const barLen=()=>{const[a,b]=score.time.split('/').map(Number);return a*4/b};
 const beats=n=>n.dur*(n.dot?1.5:1);
 const yOf=(p,top)=>top+(10-p)*S/2;
+const tied=(a,b)=>!!(a&&b&&a.tie&&!a.rest&&!b.rest&&a.d===b.d&&a.alt===b.alt);
+function chain(p,i){const a=score.parts[p];let s=i,e=i;while(s>0&&tied(a[s-1],a[s]))s--;while(e<a.length-1&&tied(a[e],a[e+1]))e++;const r=[];for(let j=s;j<=e;j++)r.push(j);return r}
+function tieArc(x1,x2,y,down){const d=down?1:-1,h=Math.min(9,3+(x2-x1)*.08),y0=y+d*7;
+  return`<path class="tie" d="M${x1} ${y0}C${x1+(x2-x1)*.25} ${y0+d*h},${x2-(x2-x1)*.25} ${y0+d*h},${x2} ${y0}C${x2-(x2-x1)*.25} ${y0+d*(h-2)},${x1+(x2-x1)*.25} ${y0+d*(h-2)},${x1} ${y0}z"/>`}
 
 function sample(){
   const N=(d,dur)=>({d,alt:keyAlt(-2,deg(d)),dur,dot:false,rest:false});
@@ -212,10 +222,11 @@ function keysig(k,c,x,top){
 function layout(){
   const BL=barLen(),vis=score.show==='all'?[0,1,2,3,4]:[+score.show];
   const PB=vis.map(pi=>{
-    const v=view(pi),kv=score.key+v.fifths,bars=[];let b={items:[],t:0},state={};
-    score.parts[pi].forEach((n,i)=>{
+    const v=view(pi),kv=score.key+v.fifths,bars=[],arr=score.parts[pi];let b={items:[],t:0},state={};
+    arr.forEach((n,i)=>{
       const it={i,on:b.t,n};
-      if(!n.rest){const w=toView(n,v);it.p=pOf(w.d,v.clef);const st=state[w.d]??keyAlt(kv,deg(w.d));it.acc=w.alt!==st?w.alt:null;if(it.acc!=null)state[w.d]=w.alt}
+      if(!n.rest){const w=toView(n,v);it.p=pOf(w.d,v.clef);const st=state[w.d]??keyAlt(kv,deg(w.d));it.acc=w.alt!==st?w.alt:null;
+        if(i>0&&tied(arr[i-1],n))it.acc=null;else if(it.acc!=null)state[w.d]=w.alt}
       b.items.push(it);b.t+=beats(n);
       if(b.t>=BL-1e-6){b.over=b.t>BL+1e-6;bars.push(b);b={items:[],t:0};state={}}
     });
@@ -241,7 +252,7 @@ function render(){
   B.forEach((b,k)=>{if(lines.at(-1).length&&lx+b.w>W-6){lines.push([]);lx=pre(false)}lines.at(-1).push(k);lx+=b.w});
   const sysH=vis.length*GAP+PADT,[tn,td]=score.time.split('/');
   const open=PB.some(P=>P.bars.at(-1)&&P.bars.at(-1).open);
-  let s='';const over=[];
+  let s='';const over=[],np={};
   lines.forEach((ks,li)=>{
     const sy=li*sysH+PADT/2+8;
     PB.forEach((P,si)=>{
@@ -257,7 +268,7 @@ function render(){
       const last=k===B.length-1;
       PB.forEach((P,si)=>{
         const top=sy+si*GAP,bar=P.bars[k];
-        if(bar)bar.items.forEach(it=>{const key=P.pi+'-'+it.i,isSel=sel&&sel.p===P.pi&&sel.i===it.i;s+=`<g class="n${isSel?' sel':''}" data-k="${key}">${glyph(it.n,x+B[k].pos[Math.round(it.on*1e3)/1e3],top,it.p,it.acc)}</g>`});
+        if(bar)bar.items.forEach(it=>{const key=P.pi+'-'+it.i,isSel=sel&&sel.p===P.pi&&sel.i===it.i,nx=x+B[k].pos[Math.round(it.on*1e3)/1e3];if(!it.n.rest)np[key]={x:nx,y:yOf(it.p,top),li,down:it.p<6};s+=`<g class="n${isSel?' sel':''}" data-k="${key}">${glyph(it.n,nx,top,it.p,it.acc)}</g>`});
         const bx=x+B[k].w-3,isOver=bar&&bar.over;
         if(isOver)over.push(PARTS[P.pi].short()+' bar '+(k+1));
         if(last&&!open)s+=`<line class="bl" x1="${bx-5}" x2="${bx-5}" y1="${yOf(10,top)}" y2="${yOf(2,top)}"/><rect class="ink" x="${bx-2}" y="${yOf(10,top)}" width="4" height="${4*S}"/>`;
@@ -266,10 +277,19 @@ function render(){
       x+=B[k].w;
     });
   });
+  const badTie=[];
+  PB.forEach(P=>score.parts[P.pi].forEach((n,i)=>{
+    if(!n.tie||n.rest)return;const a=np[P.pi+'-'+i],nx=score.parts[P.pi][i+1];if(!a)return;
+    if(!nx){s+=tieArc(a.x+7,a.x+26,a.y,a.down);return}
+    if(!tied(n,nx)){badTie.push(PARTS[P.pi].short()+' note '+(i+1));return}
+    const b=np[P.pi+'-'+(i+1)];if(!b)return;
+    if(a.li===b.li)s+=tieArc(a.x+7,b.x-7,a.y,a.down);
+    else{s+=tieArc(a.x+7,W-8,a.y,a.down);s+=tieArc(b.x-30,b.x-7,b.y,b.down)}
+  }));
   s+=`<ellipse class="ghost" id="ghost" rx="5.8" ry="4.1" cx="-99" cy="-99"/>`;
   const H=lines.length*sysH+10;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML=s;
-  L={W,sysH,vis,PB,over,nl:lines.length};
+  L={W,sysH,vis,PB,over,badTie,nl:lines.length};
   $('sub').textContent=score.view==='concert'?`Concert pitch · ${KEYS.find(k=>k[0]===score.key)[1]}`:'Transposed parts · as each player reads them';
   status();
 }
@@ -281,6 +301,7 @@ function status(){
     else{const w=toView(n,{steps:P.steps,semis:P.semis});h=`<b>${P.name()}, note ${sel.i+1}: concert ${pname(n.d,n.alt)}</b> · written ${pname(w.d,w.alt)} in the ${P.name()} part · ↑ ↓ to move it`}
   }else h=msg||`Tap a stave to add a ${DURS.find(d=>d[0]===cur.dur)[1].toLowerCase()}${cur.rest?' rest':''} to the end of that part`;
   if(L.over&&L.over.length)h+=` · <span class="w">Too many beats: ${L.over.join(', ')}</span>`;
+  if(L.badTie&&L.badTie.length)h+=` · <span class="w">A tie needs the next note at the same pitch: ${L.badTie.join(', ')}</span>`;
   $('status').innerHTML=h;msg='';
 }
 function change(fn){hist.push(JSON.stringify(score));if(hist.length>200)hist.shift();fn();save();render()}
@@ -288,6 +309,7 @@ function sync(){
   document.querySelectorAll('[data-dur]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dur===cur.dur));
   document.querySelectorAll('[data-acc]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.acc===cur.acc));
   $('dot').setAttribute('aria-pressed',cur.dot);$('rest').setAttribute('aria-pressed',cur.rest);
+  const sn=sel&&score.parts[sel.p][sel.i];$('tie').setAttribute('aria-pressed',!!(sn&&sn.tie));
   $('vC').setAttribute('aria-pressed',score.view==='concert');$('vT').setAttribute('aria-pressed',score.view!=='concert');
   $('mix').innerHTML=PARTS.map((P,i)=>`<button class="b" data-mix="${i}" aria-pressed="${!!score.on[i]}">${P.name()}</button>`).join('');
 }
@@ -298,8 +320,9 @@ function select(p,i){
   render();
 }
 function applyCur(){
-  if(sel){change(()=>{const n=score.parts[sel.p][sel.i];Object.assign(n,{dur:cur.dur,dot:cur.dot,rest:cur.rest});
-    if(!n.rest){const{w,v,kv}=dispAlt(n,sel.p),c=fromView(w.d,cur.acc??keyAlt(kv,deg(w.d)),v);n.d=c.d;n.alt=c.alt}})}
+  if(sel){change(()=>{const arr=score.parts[sel.p],ch=chain(sel.p,sel.i),n=arr[sel.i];Object.assign(n,{dur:cur.dur,dot:cur.dot,rest:cur.rest});
+    if(n.rest){n.tie=false;if(sel.i>0)arr[sel.i-1].tie=false}
+    else{const{w,v,kv}=dispAlt(n,sel.p),c=fromView(w.d,cur.acc??keyAlt(kv,deg(w.d)),v);ch.forEach(j=>{arr[j].d=c.d;arr[j].alt=c.alt})}})}
   else status();
   sync();
 }
@@ -314,6 +337,14 @@ $('durs').addEventListener('click',e=>{const b=e.target.closest('[data-dur]');if
 $('accs').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const a=+b.dataset.acc;cur.acc=cur.acc===a?null:a;if(cur.acc!=null)cur.rest=false;applyCur()});
 $('dot').onclick=()=>{cur.dot=!cur.dot;applyCur()};
 $('rest').onclick=()=>{cur.rest=!cur.rest;applyCur()};
+function tie(){
+  if(sel){const n=score.parts[sel.p][sel.i];if(!n||n.rest){msg='Rests cannot be tied';sel=null;render();return}change(()=>{n.tie=!n.tie});sync();return}
+  const arr=score.parts[active],last=arr.at(-1);
+  if(!last||last.rest){msg=`Add a note to the ${PARTS[active].name()} part first, then press Tie`;status();return}
+  const n={d:last.d,alt:last.alt,dur:cur.dur,dot:cur.dot,rest:false};
+  change(()=>{last.tie=true;arr.push(n)});blip(n,active);
+}
+$('tie').onclick=tie;
 $('vC').onclick=()=>{score.view='concert';save();sync();render()};
 $('vT').onclick=()=>{score.view='transposed';save();sync();render()};
 $('key').onchange=e=>change(()=>{score.key=+e.target.value});
@@ -350,7 +381,8 @@ svg.addEventListener('pointerleave',()=>{const g=$('ghost');if(g)g.setAttribute(
 
 function move(k){
   if(!sel)return;const n=score.parts[sel.p][sel.i];if(!n||n.rest)return;
-  change(()=>{const{w,v,kv}=dispAlt(n,sel.p),wd=w.d+k,c=fromView(wd,keyAlt(kv,deg(wd)),v);n.d=c.d;n.alt=c.alt});blip(n,sel.p);
+  const arr=score.parts[sel.p],ch=chain(sel.p,sel.i);
+  change(()=>{const{w,v,kv}=dispAlt(n,sel.p),wd=w.d+k,c=fromView(wd,keyAlt(kv,deg(wd)),v);ch.forEach(j=>{arr[j].d=c.d;arr[j].alt=c.alt})});blip(n,sel.p);
 }
 function del(){
   const p=sel?sel.p:active,arr=score.parts[p];if(!arr.length)return;
@@ -361,6 +393,36 @@ $('up').onclick=()=>move(1);$('down').onclick=()=>move(-1);$('del').onclick=del;
 $('undo').onclick=()=>{if(!hist.length){msg='Nothing to undo';status();return}score=JSON.parse(hist.pop());sel=null;save();fillSel();sync();render()};
 $('clear').onclick=()=>{stop();change(()=>{score.parts=[[],[],[],[],[]]});sel=null;msg='Cleared. Press Undo to bring it back';render()};
 $('ttl').addEventListener('input',save);
+function saveFile(){
+  save();
+  const blob=new Blob([JSON.stringify({app:'brass-score-pad',version:1,score},null,1)],{type:'application/json'});
+  const a=document.createElement('a'),name=(score.title||'score').trim().replace(/[^\w\- ]+/g,'').replace(/\s+/g,'-')||'score';
+  a.href=URL.createObjectURL(blob);a.download=name+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  msg=`Saved as <b>${name}.json</b> in your downloads`;status();
+}
+function validScore(s){
+  if(!s||!Array.isArray(s.parts)||s.parts.length!==5)return false;
+  return s.parts.every(a=>Array.isArray(a)&&a.every(n=>n&&typeof n.d==='number'&&typeof n.alt==='number'&&Math.abs(n.alt)<=2&&DURS.some(x=>x[0]===n.dur)));
+}
+function loadFile(f){
+  const rd=new FileReader();
+  rd.onload=()=>{
+    let s;try{const j=JSON.parse(rd.result);s=j&&j.score?j.score:j}catch(e){}
+    if(!validScore(s)){msg=`<span class="w">“${f.name.replace(/[<>&]/g,'')}” is not a Brass Score Pad file</span>`;status();return}
+    stop();
+    const base=sample();
+    change(()=>{score={...base,...s,on:Array.isArray(s.on)&&s.on.length===5?s.on:base.on,parts:s.parts.map(a=>a.map(n=>({d:n.d,alt:n.alt,dur:n.dur,dot:!!n.dot,rest:!!n.rest,tie:!!n.tie})))}});
+    if(!KEYS.some(k=>k[0]===score.key))score.key=0;if(!TIMES.includes(score.time))score.time='4/4';
+    sel=null;$('ttl').value=score.title||'';save();fillSel();sync();
+    msg=`Loaded <b>${(score.title||f.name).replace(/[<>&]/g,'')}</b> · press Undo to go back`;render();
+  };
+  rd.onerror=()=>{msg='That file could not be read';status()};
+  rd.readAsText(f);
+}
+$('saveF').onclick=saveFile;
+$('loadF').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''};
 
 let ac=null,master=null,playing=false,sched=[],endT=0,lit=new Set();
 function audio(){
@@ -387,7 +449,9 @@ function blip(n,pi){if(playing)return;try{audio();voice(ac.currentTime+.02,midiC
 function play(){
   if(!score.parts.some(a=>a.length)){msg='Add some notes first';status();return}
   audio();const spb=60/+$('tempo').value,t0=ac.currentTime+.12;sched=[];endT=t0;
-  score.parts.forEach((arr,pi)=>{let t=t0;arr.forEach((n,i)=>{const len=beats(n)*spb;if(!n.rest&&score.on[pi])voice(t,midiC(n),len,.14,SOUNDS[PARTS[pi].snd]);sched.push([t,t+len,pi+'-'+i]);t+=len});endT=Math.max(endT,t)});
+  score.parts.forEach((arr,pi)=>{let t=t0;arr.forEach((n,i)=>{const len=beats(n)*spb;
+    if(!n.rest&&score.on[pi]&&!(i>0&&tied(arr[i-1],n))){let tot=len;for(let j=i;j<arr.length-1&&tied(arr[j],arr[j+1]);j++)tot+=beats(arr[j+1])*spb;voice(t,midiC(n),tot,.14,SOUNDS[PARTS[pi].snd])}
+    sched.push([t,t+len,pi+'-'+i]);t+=len});endT=Math.max(endT,t)});
   playing=true;$('play').textContent='■ Stop';requestAnimationFrame(tick);
 }
 function mark(keys){
@@ -409,6 +473,8 @@ $('loop').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.ge
 $('tempo').oninput=e=>{$('tv').textContent=e.target.value};
 
 document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();saveFile();return}
+  if((e.ctrlKey||e.metaKey)&&e.key==='o'){e.preventDefault();$('file').click();return}
   if(e.target.matches('input,select'))return;
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click();return}
   if(e.key===' '){e.preventDefault();$('play').click()}
@@ -418,6 +484,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Escape'){sel=null;render()}
   else if(e.key==='d')$('dot').click();
   else if(e.key==='r')$('rest').click();
+  else if(e.key==='t')tie();
   else if('1234'.includes(e.key)&&e.key.length===1){cur.dur=DURS[+e.key-1][0];applyCur()}
 });
 
