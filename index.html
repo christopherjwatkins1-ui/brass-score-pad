@@ -41,10 +41,16 @@ select.b{appearance:auto;padding-right:8px}
 .set label select{color:var(--ink)}
 .seg{display:inline-flex;border:1px solid var(--band);border-radius:10px;overflow:hidden}
 .seg .b{border:0;border-radius:0;font-weight:600}
+.durl{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding-left:8px}
+.durl svg{width:20px;height:40px;overflow:visible}
+.durl select.b{border:0;background:none;font-weight:500}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dy{font:italic 700 19px/1 "Times New Roman",Georgia,serif;letter-spacing:-.5px;min-width:48px;justify-content:center}
+.dy svg{width:26px;height:14px}
 </style>
 <main>
 <div class="bar" id="palette">
-  <div class="grp" id="durs"></div>
+  <label class="durl" title="Note length (keys 1 to 6)"><svg class="ico n" id="durIco" viewBox="-10 -52 24 60" aria-hidden="true"></svg><span class="vh">Note length</span><select class="b" id="dur"></select></label>
   <span class="sep"></span>
   <div class="grp">
     <button class="b" id="dot" aria-pressed="false" title="Dotted (D)">Dotted</button>
@@ -53,6 +59,10 @@ select.b{appearance:auto;padding-right:8px}
   </div>
   <span class="sep"></span>
   <div class="grp" id="accs"></div>
+</div>
+<div class="bar" id="dynbar">
+  <span class="mix">Dynamics:</span>
+  <div class="grp" id="dyns"></div>
 </div>
 <div class="bar set">
   <div class="seg" role="group" aria-label="Score view">
@@ -88,6 +98,11 @@ select.b{appearance:auto;padding-right:8px}
 .n.sel,.n.play{--c:var(--brass)}
 .n .hit{fill:transparent}
 .tie{fill:var(--ink);stroke:var(--ink);stroke-width:.6;pointer-events:none}
+.dtx{fill:var(--ink);font:italic 700 17px "Times New Roman",Georgia,serif;pointer-events:none}
+.hp{fill:none;stroke:var(--ink);stroke-width:1.3;pointer-events:none}
+.cur{stroke:var(--brass);stroke-width:3;stroke-linecap:round;pointer-events:none}
+.curh{fill:var(--brass);pointer-events:none}
+#score.pos{cursor:col-resize}
 .ghost{fill:var(--brass);opacity:.35;pointer-events:none}
 .status{margin:6px 4px 0;font-size:15px;color:var(--mute);min-height:1.6em}
 .status b{color:var(--ink);font-weight:600}
@@ -111,8 +126,16 @@ select.b{appearance:auto;padding-right:8px}
 </style>
 <div class="bar trans">
   <button class="b play" id="play" title="Play / stop (Space)">▶ Play</button>
+  <button class="b" id="rew" title="Move the play line back to the start (Home)">⏮ Start</button>
   <button class="b" id="loop" aria-pressed="false">Loop</button>
+  <button class="b" id="metro" aria-pressed="false" title="Metronome click on every crotchet beat (M)"><svg viewBox="0 0 16 20" style="width:16px;height:20px" aria-hidden="true"><path d="M5 1h6l4 18H1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 15L12 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Metronome</button>
   <label class="tempo">♩ = <span id="tv">80</span><input type="range" id="tempo" min="40" max="200" value="80" aria-label="Tempo"></label>
+</div>
+<div class="bar"><span class="mix">Clicking the score:</span>
+  <div class="seg" role="group" aria-label="What clicking the score does">
+    <button class="b" id="mAdd" aria-pressed="true" title="Clicking a stave adds a note (N switches)">Adds notes</button>
+    <button class="b" id="mPos" aria-pressed="false" title="Clicking the score moves the play line (N switches)">Sets play start</button>
+  </div>
 </div>
 <div class="bar"><span class="mix">Playing:</span><div class="grp" id="mix"></div></div>
 <div class="bar">
@@ -126,14 +149,17 @@ select.b{appearance:auto;padding-right:8px}
   <button class="b" id="loadF" title="Load a score from a saved file (Ctrl+O)">Load</button>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </div>
-<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental or pitch. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Turn parts off under "Playing" to play along with the others. Your work is kept in this browser automatically; press Save to download it as a file, and Load to open a saved file later or on another device.</p>
+<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking, or pick one first and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Turn parts off under "Playing" to play along with the others. Your work is kept in this browser automatically; press Save to download it as a file, and Load to open a saved file later or on another device.</p>
 </main>
 
 <script>
 {
 const S=10,GAP=86,PADT=48,LABW=40;
 const STEPS=[0,2,4,5,7,9,11],LET='CDEFGAB';
-const DURS=[[4,'Semibreve'],[2,'Minim'],[1,'Crotchet'],[.5,'Quaver']];
+const DURS=[[4,'Semibreve'],[2,'Minim'],[1,'Crotchet'],[.5,'Quaver'],[.25,'Semiquaver'],[.125,'Demisemiquaver']];
+const DYN=['pp','p','mp','mf','f','ff'],DV=[.035,.06,.095,.14,.2,.28];
+const HAIRS=[['<','Crescendo'],['>','Diminuendo']];
+const METRO_SUB=1; // beats between metronome clicks: 1 = crotchets (0.5 would give quavers)
 const ACCS=[[-1,'♭','Flat'],[0,'♮','Natural'],[1,'♯','Sharp']];
 const ASYM={'-2':'♭♭','-1':'♭','0':'♮','1':'♯','2':'♯♯'};
 const KEYS=[[-6,'G♭ major'],[-5,'D♭ major'],[-4,'A♭ major'],[-3,'E♭ major'],[-2,'B♭ major'],[-1,'F major'],[0,'C major'],[1,'G major'],[2,'D major'],[3,'A major'],[4,'E major']];
@@ -181,16 +207,19 @@ try{const s=JSON.parse(localStorage.getItem('bsp-score'));if(s&&Array.isArray(s.
 $('ttl').value=score.title;
 const save=()=>{score.title=$('ttl').value;try{localStorage.setItem('bsp-score',JSON.stringify(score))}catch(e){}};
 
-let sel=null,active=2,hist=[],cur={dur:1,dot:false,rest:false,acc:null},L={},msg='';
+let sel=null,active=2,hist=[],cur={dur:1,dot:false,rest:false,acc:null},L={},msg='',mode='add',cursorT=0,arm={dyn:null,hair:null},metroOn=false;
 const svg=$('score'),wrap=$('wrap');
 
+const nflags=d=>d===.5?1:d===.25?2:d===.125?3:0;
 function glyph(n,x,top,p,acc){
   let s='';
   if(n.rest){
     if(n.dur===4)s+=`<rect x="${x-6}" y="${yOf(8,top)}" width="12" height="5"/>`;
     else if(n.dur===2)s+=`<rect x="${x-6}" y="${yOf(6,top)-5}" width="12" height="5"/>`;
     else if(n.dur===1)s+=`<path class="st" d="M${x-3} ${yOf(9,top)}l6 7-5 6 6 7c-7-3-9 3-3 7" stroke-width="2.4" stroke-linejoin="round"/>`;
-    else s+=`<circle cx="${x-3}" cy="${yOf(7.5,top)}" r="2.6"/><path class="st" d="M${x-3} ${yOf(7.5,top)+1}q4 3 8-2l-6 18" stroke-width="1.6"/>`;
+    else{const k=nflags(n.dur),y0=yOf(k===3?9:7.5,top),len=18+(k-1)*8,sl=6/18;
+      s+=`<path class="st" d="M${x+5} ${y0-1}l${-len*sl} ${len}" stroke-width="1.6"/>`;
+      for(let j=0;j<k;j++){const cy=y0+j*8,cx=x-3-sl*j*8;s+=`<circle cx="${cx}" cy="${cy}" r="2.6"/><path class="st" d="M${cx} ${cy+1}q4 3 8-2" stroke-width="1.6"/>`}}
     if(n.dot)s+=`<circle cx="${x+10}" cy="${yOf(7,top)}" r="1.8"/>`;
     return s+`<rect class="hit" x="${x-11}" y="${yOf(10,top)}" width="22" height="${4*S}"/>`;
   }
@@ -200,9 +229,9 @@ function glyph(n,x,top,p,acc){
   if(acc!=null)s+=`<text class="ac" x="${x-(Math.abs(acc)===2?19:15)}" y="${y+6}" text-anchor="middle">${ASYM[acc]}</text>`;
   s+=`<ellipse cx="${x}" cy="${y}" rx="${n.dur===4?6.6:5.8}" ry="4.1" transform="rotate(-20 ${x} ${y})"${n.dur>=2?' class="hol" stroke-width="1.8"':''}/>`;
   if(n.dur<4){
-    const up=p<6,sx=up?x+5.2:x-5.2,ey=up?y-34:y+34;
+    const k=nflags(n.dur),sl=34+Math.max(0,k-1)*7,up=p<6,sx=up?x+5.2:x-5.2,ey=up?y-sl:y+sl;
     s+=`<line class="st" x1="${sx}" x2="${sx}" y1="${y}" y2="${ey}" stroke-width="1.4"/>`;
-    if(n.dur===.5)s+=up?`<path d="M${sx} ${ey}c1 8 11 10 8 22c0-9-5-12-8-14z"/>`:`<path d="M${sx} ${ey}c1-8 11-10 8-22c0 9-5 12-8 14z"/>`;
+    for(let j=0;j<k;j++){const fy=up?ey+j*8:ey-j*8;s+=up?`<path d="M${sx} ${fy}c1 8 11 10 8 22c0-9-5-12-8-14z"/>`:`<path d="M${sx} ${fy}c1-8 11-10 8-22c0 9-5 12-8 14z"/>`}
   }
   if(n.dot)s+=`<circle cx="${x+10}" cy="${p%2===0?y-S/2:y}" r="1.8"/>`;
   return s+`<rect class="hit" x="${x-11}" y="${y-14}" width="22" height="28"/>`;
@@ -222,9 +251,9 @@ function keysig(k,c,x,top){
 function layout(){
   const BL=barLen(),vis=score.show==='all'?[0,1,2,3,4]:[+score.show];
   const PB=vis.map(pi=>{
-    const v=view(pi),kv=score.key+v.fifths,bars=[],arr=score.parts[pi];let b={items:[],t:0},state={};
+    const v=view(pi),kv=score.key+v.fifths,bars=[],arr=score.parts[pi];let b={items:[],t:0},state={},T=0;
     arr.forEach((n,i)=>{
-      const it={i,on:b.t,n};
+      const it={i,on:b.t,n,T};T+=beats(n);
       if(!n.rest){const w=toView(n,v);it.p=pOf(w.d,v.clef);const st=state[w.d]??keyAlt(kv,deg(w.d));it.acc=w.alt!==st?w.alt:null;
         if(i>0&&tied(arr[i-1],n))it.acc=null;else if(it.acc!=null)state[w.d]=w.alt}
       b.items.push(it);b.t+=beats(n);
@@ -236,10 +265,10 @@ function layout(){
   const nb=Math.max(1,...PB.map(P=>P.bars.length)),B=[];
   for(let k=0;k<nb;k++){
     const ons=new Map();
-    PB.forEach(P=>{const bar=P.bars[k];if(bar)bar.items.forEach(it=>{const o=Math.round(it.on*1e3)/1e3,e=ons.get(o)||{acc:0,len:0};if(it.acc!=null)e.acc=Math.max(e.acc,Math.abs(it.acc)===2?16:12);e.len=Math.max(e.len,beats(it.n));ons.set(o,e)})});
-    const os=[...ons.keys()].sort((a,c)=>a-c),pos={};let x=6;
-    os.forEach((o,j)=>{const e=ons.get(o),nx=j<os.length-1?os[j+1]:Math.max(BL,o+e.len);x+=e.acc;pos[o]=x+10;x+=22+(nx-o)*15});
-    B.push({w:os.length?x+6:70,pos});
+    PB.forEach(P=>{const bar=P.bars[k];if(bar)bar.items.forEach(it=>{const o=Math.round(it.on*1e3)/1e3,e=ons.get(o)||{acc:0,len:0,T:it.T};e.T=Math.min(e.T,it.T);if(it.acc!=null)e.acc=Math.max(e.acc,Math.abs(it.acc)===2?16:12);e.len=Math.max(e.len,beats(it.n));ons.set(o,e)})});
+    const os=[...ons.keys()].sort((a,c)=>a-c),pos={},cols=[];let x=6;
+    os.forEach((o,j)=>{const e=ons.get(o),nx=j<os.length-1?os[j+1]:Math.max(BL,o+e.len);cols.push({T:e.T,x:x-2,nx:x+e.acc+10});x+=e.acc;pos[o]=x+10;x+=22+(nx-o)*15});
+    B.push({w:os.length?x+6:70,pos,cols});
   }
   return{PB,B,vis};
 }
@@ -252,7 +281,7 @@ function render(){
   B.forEach((b,k)=>{if(lines.at(-1).length&&lx+b.w>W-6){lines.push([]);lx=pre(false)}lines.at(-1).push(k);lx+=b.w});
   const sysH=vis.length*GAP+PADT,[tn,td]=score.time.split('/');
   const open=PB.some(P=>P.bars.at(-1)&&P.bars.at(-1).open);
-  let s='';const over=[],np={};
+  let s='';const over=[],np={},ap={},COLS=[];
   lines.forEach((ks,li)=>{
     const sy=li*sysH+PADT/2+8;
     PB.forEach((P,si)=>{
@@ -264,11 +293,13 @@ function render(){
     });
     if(vis.length>1)s+=`<line class="brk" x1="${LABW+1}" x2="${LABW+1}" y1="${sy}" y2="${sy+(vis.length-1)*GAP+4*S}"/>`;
     let x=pre(li===0);
+    const y1=sy-8,y2=sy+(vis.length-1)*GAP+4*S+8;
     ks.forEach(k=>{
+      B[k].cols.forEach(c=>COLS.push({T:c.T,x:x+c.x,nx:x+c.nx,li,y1,y2}));
       const last=k===B.length-1;
       PB.forEach((P,si)=>{
         const top=sy+si*GAP,bar=P.bars[k];
-        if(bar)bar.items.forEach(it=>{const key=P.pi+'-'+it.i,isSel=sel&&sel.p===P.pi&&sel.i===it.i,nx=x+B[k].pos[Math.round(it.on*1e3)/1e3];if(!it.n.rest)np[key]={x:nx,y:yOf(it.p,top),li,down:it.p<6};s+=`<g class="n${isSel?' sel':''}" data-k="${key}">${glyph(it.n,nx,top,it.p,it.acc)}</g>`});
+        if(bar)bar.items.forEach(it=>{const key=P.pi+'-'+it.i,isSel=sel&&sel.p===P.pi&&sel.i===it.i,nx=x+B[k].pos[Math.round(it.on*1e3)/1e3];if(!it.n.rest)np[key]={x:nx,y:yOf(it.p,top),li,down:it.p<6};ap[key]={x:nx,li,top,lo:it.n.rest?0:yOf(it.p,top)};s+=`<g class="n${isSel?' sel':''}" data-k="${key}">${glyph(it.n,nx,top,it.p,it.acc)}</g>`});
         const bx=x+B[k].w-3,isOver=bar&&bar.over;
         if(isOver)over.push(PARTS[P.pi].short()+' bar '+(k+1));
         if(last&&!open)s+=`<line class="bl" x1="${bx-5}" x2="${bx-5}" y1="${yOf(10,top)}" y2="${yOf(2,top)}"/><rect class="ink" x="${bx-2}" y="${yOf(10,top)}" width="4" height="${4*S}"/>`;
@@ -286,27 +317,62 @@ function render(){
     if(a.li===b.li)s+=tieArc(a.x+7,b.x-7,a.y,a.down);
     else{s+=tieArc(a.x+7,W-8,a.y,a.down);s+=tieArc(b.x-30,b.x-7,b.y,b.down)}
   }));
+  // dynamics and hairpins
+  PB.forEach(P=>{const arr=score.parts[P.pi];arr.forEach((n,i)=>{
+    const a=ap[P.pi+'-'+i];if(!a)return;const dy=dynY(a);
+    if(n.dyn)s+=`<text class="dtx" x="${a.x}" y="${dy+5}" text-anchor="middle">${n.dyn}</text>`;
+    if(n.hair){
+      let j=i+1;while(j<arr.length&&!arr[j].dyn&&!arr[j].hair)j++;
+      const x0=a.x+(n.dyn?16:-4),b=ap[P.pi+'-'+j],last=ap[P.pi+'-'+(arr.length-1)];
+      const end=b?{x:b.x-(arr[j].dyn?16:8),li:b.li,top:b.top,lo:b.lo}:{x:last.x+24,li:last.li,top:last.top,lo:last.lo};
+      const cr=n.hair==='<';
+      if(end.li===a.li){if(end.x>x0+8)s+=wedge(x0,end.x,dy,cr?0:1,cr?1:0)}
+      else{s+=wedge(x0,W-10,dy,cr?0:1,.5);
+        for(let l=a.li+1;l<end.li;l++){const tp=a.top+(l-a.li)*sysH;s+=wedge(pre(false)+4,W-10,dynY({top:tp,lo:0}),.5,.5)}
+        s+=wedge(pre(false)+4,Math.max(pre(false)+20,end.x),dynY(end),.5,cr?1:0)}
+    }
+  })});
+  // play line
+  COLS.sort((a,b)=>a.T-b.T||a.li-b.li);
+  s+=`<g id="curg"><line class="cur" id="cur" x1="-99" x2="-99" y1="0" y2="0"/><path class="curh" id="curh" d=""/></g>`;
   s+=`<ellipse class="ghost" id="ghost" rx="5.8" ry="4.1" cx="-99" cy="-99"/>`;
   const H=lines.length*sysH+10;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML=s;
-  L={W,sysH,vis,PB,over,badTie,nl:lines.length};
+  L={W,sysH,vis,PB,over,badTie,nl:lines.length,COLS};
+  svg.classList.toggle('pos',mode==='pos');
+  drawCursor(playing?Math.max(startB,playBeat()):cursorT);
   $('sub').textContent=score.view==='concert'?`Concert pitch · ${KEYS.find(k=>k[0]===score.key)[1]}`:'Transposed parts · as each player reads them';
   status();
+}
+const dynY=a=>Math.min(a.top+GAP-14,Math.max(a.top+4*S+18,a.lo+20));
+function wedge(x1,x2,y,h1,h2){const H=6;return`<path class="hp" d="M${x2} ${y-H*h2}L${x1} ${y-H*h1}M${x1} ${y+H*h1}L${x2} ${y+H*h2}"/>`}
+function colAt(T){const C=L.COLS||[];let c=null;for(const k of C){if(k.T<=T+1e-6)c=k;else break}return c}
+function drawCursor(T){
+  const l=$('cur'),h=$('curh');if(!l)return;
+  const show=playing||T>1e-6||mode==='pos',c=show&&colAt(T);
+  if(!c){l.setAttribute('x1',-99);l.setAttribute('x2',-99);h.setAttribute('d','');return}
+  l.setAttribute('x1',c.x);l.setAttribute('x2',c.x);l.setAttribute('y1',c.y1);l.setAttribute('y2',c.y2);
+  h.setAttribute('d',`M${c.x-6} ${c.y1-8}h12l-6 8z`);
 }
 function status(){
   let h='';
   if(sel&&score.parts[sel.p][sel.i]){
     const n=score.parts[sel.p][sel.i],P=PARTS[sel.p];
-    if(n.rest)h=`<b>${P.name()}, rest ${sel.i+1}</b> selected · change its length above, or Delete`;
-    else{const w=toView(n,{steps:P.steps,semis:P.semis});h=`<b>${P.name()}, note ${sel.i+1}: concert ${pname(n.d,n.alt)}</b> · written ${pname(w.d,w.alt)} in the ${P.name()} part · ↑ ↓ to move it`}
-  }else h=msg||`Tap a stave to add a ${DURS.find(d=>d[0]===cur.dur)[1].toLowerCase()}${cur.rest?' rest':''} to the end of that part`;
+    const dd=(n.dyn?` · <i>${n.dyn}</i>`:'')+(n.hair?` · ${n.hair==='<'?'crescendo':'diminuendo'} from here`:'');
+    if(n.rest)h=`<b>${P.name()}, rest ${sel.i+1}</b>${dd} · change its length above, or Delete`;
+    else{const w=toView(n,{steps:P.steps,semis:P.semis});h=`<b>${P.name()}, note ${sel.i+1}: concert ${pname(n.d,n.alt)}</b>${dd} · written ${pname(w.d,w.alt)} in the ${P.name()} part · ↑ ↓ to move it`}
+  }else h=msg||(mode==='pos'?'Click the score to choose where playback starts':`Tap a stave to add a ${DURS.find(d=>d[0]===cur.dur)[1].toLowerCase()}${cur.rest?' rest':''}${arm.dyn?' marked '+arm.dyn:''}${arm.hair?' starting a '+(arm.hair==='<'?'crescendo':'diminuendo'):''} to the end of that part`);
   if(L.over&&L.over.length)h+=` · <span class="w">Too many beats: ${L.over.join(', ')}</span>`;
   if(L.badTie&&L.badTie.length)h+=` · <span class="w">A tie needs the next note at the same pitch: ${L.badTie.join(', ')}</span>`;
   $('status').innerHTML=h;msg='';
 }
 function change(fn){hist.push(JSON.stringify(score));if(hist.length>200)hist.shift();fn();save();render()}
 function sync(){
-  document.querySelectorAll('[data-dur]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dur===cur.dur));
+  $('dur').value=cur.dur;$('durIco').innerHTML=glyph({dur:cur.dur,dot:cur.dot,rest:cur.rest},0,-35,3,null).replace(/<rect class="hit"[^>]*>/,'');
+  const sn0=sel&&score.parts[sel.p][sel.i];
+  document.querySelectorAll('[data-dyn]').forEach(b=>b.setAttribute('aria-pressed',sn0?sn0.dyn===b.dataset.dyn:arm.dyn===b.dataset.dyn));
+  document.querySelectorAll('[data-hair]').forEach(b=>b.setAttribute('aria-pressed',sn0?sn0.hair===b.dataset.hair:arm.hair===b.dataset.hair));
+  $('mAdd').setAttribute('aria-pressed',mode==='add');$('mPos').setAttribute('aria-pressed',mode==='pos');$('metro').setAttribute('aria-pressed',metroOn);
   document.querySelectorAll('[data-acc]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.acc===cur.acc));
   $('dot').setAttribute('aria-pressed',cur.dot);$('rest').setAttribute('aria-pressed',cur.rest);
   const sn=sel&&score.parts[sel.p][sel.i];$('tie').setAttribute('aria-pressed',!!(sn&&sn.tie));
@@ -327,13 +393,23 @@ function applyCur(){
   sync();
 }
 
-$('durs').innerHTML=DURS.map(([d,nm])=>`<button class="b" data-dur="${d}" title="${nm}"><svg class="ico n" viewBox="-10 -40 22 48">${glyph({dur:d,dot:false,rest:false},0,-35,3,null).replace(/<rect class="hit"[^>]*>/,'')}</svg>${nm}</button>`).join('');
+$('dur').innerHTML=DURS.map(([d,nm],i)=>`<option value="${d}">${nm} (${i+1})</option>`).join('');
+$('dyns').innerHTML=DYN.map(d=>`<button class="b dy" data-dyn="${d}" title="${d}" aria-pressed="false">${d}</button>`).join('')+'<span class="sep"></span>'+
+  HAIRS.map(([h,nm])=>`<button class="b" data-hair="${h}" title="${nm} hairpin, to the next dynamic marking" aria-pressed="false"><svg viewBox="0 0 26 14" aria-hidden="true" style="width:26px;height:14px"><path d="${h==='<'?'M25 1L1 7L25 13':'M1 1L25 7L1 13'}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>${h==='<'?'Cresc.':'Dim.'}</button>`).join('');
 $('accs').innerHTML=ACCS.map(([a,g,nm])=>`<button class="b" data-acc="${a}" title="${nm}" aria-label="${nm}"><span class="acc">${g}</span></button>`).join('');
 $('key').innerHTML=KEYS.map(([k,nm])=>`<option value="${k}">${nm}</option>`).join('');
 $('time').innerHTML=TIMES.map(t=>`<option>${t}</option>`).join('');
 const fillShow=()=>{$('show').innerHTML=`<option value="all">Full score</option>`+PARTS.map((P,i)=>`<option value="${i}">${P.name()} only</option>`).join('');$('show').value=score.show};
 const fillSel=()=>{$('key').value=score.key;$('time').value=score.time;$('cnt').value=score.cnt;$('low').value=score.low;fillShow()};
-$('durs').addEventListener('click',e=>{const b=e.target.closest('[data-dur]');if(!b)return;cur.dur=+b.dataset.dur;applyCur()});
+$('dur').onchange=e=>{cur.dur=+e.target.value;applyCur()};
+$('dyns').addEventListener('click',e=>{
+  const b=e.target.closest('[data-dyn],[data-hair]');if(!b)return;
+  const f=b.dataset.dyn?'dyn':'hair',v=b.dataset[f];
+  if(sel&&score.parts[sel.p][sel.i]){const n=score.parts[sel.p][sel.i];change(()=>{if(n[f]===v)delete n[f];else n[f]=v});sync();return}
+  arm[f]=arm[f]===v?null:v;
+  msg=arm[f]?`The next note you add will get ${f==='dyn'?'<i>'+v+'</i>':(v==='<'?'a crescendo':'a diminuendo')}. Or select a note first to mark that one.`:'';
+  sync();status();
+});
 $('accs').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const a=+b.dataset.acc;cur.acc=cur.acc===a?null:a;if(cur.acc!=null)cur.rest=false;applyCur()});
 $('dot').onclick=()=>{cur.dot=!cur.dot;applyCur()};
 $('rest').onclick=()=>{cur.rest=!cur.rest;applyCur()};
@@ -361,19 +437,26 @@ function staffAt(q){
   const top=sy+si*GAP,P=L.PB[si];
   return{P,top,p:Math.max(-4,Math.min(16,Math.round(10-(q.y-top)/(S/2))))};
 }
+function setCursorAt(q){
+  const li=Math.min(L.nl-1,Math.max(0,Math.floor(q.y/L.sysH))),C=L.COLS.filter(c=>c.li===li);if(!C.length)return;
+  let best=C[0];C.forEach(c=>{if(Math.abs(c.nx-q.x)<Math.abs(best.nx-q.x))best=c});
+  cursorT=best.T;drawCursor(cursorT);
+}
 svg.addEventListener('click',e=>{
   const h=e.target.closest('[data-k]');
+  if(mode==='pos'){const was=playing;if(was)stop(false);sel=null;setCursorAt(pt(e));sync();render();if(was)play();return}
   if(h){const[p,i]=h.dataset.k.split('-').map(Number);select(p,i);return}
-  if(sel){sel=null;render();return}
+  if(sel){sel=null;sync();render();return}
   const{P,p}=staffAt(pt(e)),pi=P.pi;active=pi;
   let n;
   if(cur.rest)n={d:0,alt:0,dur:cur.dur,dot:cur.dot,rest:true};
   else{const wd=dOf(p,P.v.clef),c=fromView(wd,cur.acc??keyAlt(P.kv,deg(wd)),P.v);n={d:c.d,alt:c.alt,dur:cur.dur,dot:cur.dot,rest:false}}
-  change(()=>score.parts[pi].push(n));if(!n.rest)blip(n,pi);
+  if(arm.dyn)n.dyn=arm.dyn;if(arm.hair)n.hair=arm.hair;arm={dyn:null,hair:null};
+  change(()=>score.parts[pi].push(n));sync();if(!n.rest)blip(n,pi);
 });
 svg.addEventListener('pointermove',e=>{
   const g=$('ghost');if(!g)return;
-  if(e.pointerType!=='mouse'||e.target.closest('[data-k]')||sel||cur.rest){g.setAttribute('cx',-99);return}
+  if(e.pointerType!=='mouse'||mode!=='add'||e.target.closest('[data-k]')||sel||cur.rest){g.setAttribute('cx',-99);return}
   const q=pt(e),{top,p}=staffAt(q),y=yOf(p,top);
   g.setAttribute('cx',q.x);g.setAttribute('cy',y);g.setAttribute('transform',`rotate(-20 ${q.x} ${y})`);
 });
@@ -389,9 +472,12 @@ function del(){
   const i=sel?sel.i:arr.length-1;change(()=>arr.splice(i,1));
   if(sel){sel=arr.length?{p,i:Math.min(i,arr.length-1)}:null}render();
 }
+const setMode=m=>{mode=m;if(m==='pos')sel=null;sync();render()};
+$('mAdd').onclick=()=>setMode('add');$('mPos').onclick=()=>setMode('pos');
+$('rew').onclick=()=>{if(playing)stop(false);cursorT=0;render()};
 $('up').onclick=()=>move(1);$('down').onclick=()=>move(-1);$('del').onclick=del;
 $('undo').onclick=()=>{if(!hist.length){msg='Nothing to undo';status();return}score=JSON.parse(hist.pop());sel=null;save();fillSel();sync();render()};
-$('clear').onclick=()=>{stop();change(()=>{score.parts=[[],[],[],[],[]]});sel=null;msg='Cleared. Press Undo to bring it back';render()};
+$('clear').onclick=()=>{stop(false);cursorT=0;change(()=>{score.parts=[[],[],[],[],[]]});sel=null;msg='Cleared. Press Undo to bring it back';render()};
 $('ttl').addEventListener('input',save);
 function saveFile(){
   save();
@@ -410,9 +496,10 @@ function loadFile(f){
   rd.onload=()=>{
     let s;try{const j=JSON.parse(rd.result);s=j&&j.score?j.score:j}catch(e){}
     if(!validScore(s)){msg=`<span class="w">“${f.name.replace(/[<>&]/g,'')}” is not a Brass Score Pad file</span>`;status();return}
-    stop();
+    stop(false);
     const base=sample();
-    change(()=>{score={...base,...s,on:Array.isArray(s.on)&&s.on.length===5?s.on:base.on,parts:s.parts.map(a=>a.map(n=>({d:n.d,alt:n.alt,dur:n.dur,dot:!!n.dot,rest:!!n.rest,tie:!!n.tie})))}});
+    change(()=>{score={...base,...s,on:Array.isArray(s.on)&&s.on.length===5?s.on:base.on,parts:s.parts.map(a=>a.map(n=>({d:n.d,alt:n.alt,dur:n.dur,dot:!!n.dot,rest:!!n.rest,tie:!!n.tie,...(DYN.includes(n.dyn)?{dyn:n.dyn}:{}),...(n.hair==='<'||n.hair==='>'?{hair:n.hair}:{})})))}});
+    cursorT=0;
     if(!KEYS.some(k=>k[0]===score.key))score.key=0;if(!TIMES.includes(score.time))score.time='4/4';
     sel=null;$('ttl').value=score.title||'';save();fillSel();sync();
     msg=`Loaded <b>${(score.title||f.name).replace(/[<>&]/g,'')}</b> · press Undo to go back`;render();
@@ -424,21 +511,44 @@ $('saveF').onclick=saveFile;
 $('loadF').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''};
 
-let ac=null,master=null,playing=false,sched=[],endT=0,lit=new Set();
+let ac=null,master=null,metG=null,playing=false,sched=[],endT=0,lit=new Set(),t0=0,spb=.75,startB=0;
+const playBeat=()=>ac?startB+(ac.currentTime-t0)/spb:startB;
 function audio(){
   if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
   if(ac.state==='suspended')ac.resume();
-  if(!master){const c=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.55;master.connect(c);c.connect(ac.destination)}
+  if(!master){const c=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.55;master.connect(c);c.connect(ac.destination);metG=ac.createGain();metG.connect(master)}
 }
-function voice(t,m,len,vol,snd){
+function click(t,acc){
+  const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=acc?1760:1180;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.9:.6,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.06);
+  o.connect(g);g.connect(metG);o.start(t);o.stop(t+.08);
+}
+// volume at any beat of a part, following dynamics and hairpins (default mf)
+function dynCurve(arr){
+  const st=[];let b=0;arr.forEach(n=>{st.push(b);b+=beats(n)});st.push(b);
+  const seg=[];let Lv=DV[3],ramp=null;
+  const idx=v=>DV.reduce((bi,x,i)=>Math.abs(x-v)<Math.abs(DV[bi]-v)?i:bi,0);
+  arr.forEach((n,i)=>{
+    if(n.dyn){Lv=DV[DYN.indexOf(n.dyn)];ramp=null}
+    if(n.hair){let j=i+1;while(j<arr.length&&!arr[j].dyn&&!arr[j].hair)j++;
+      const tg=j<arr.length&&arr[j].dyn?DV[DYN.indexOf(arr[j].dyn)]:DV[Math.max(0,Math.min(5,idx(Lv)+(n.hair==='<'?1:-1)))];
+      ramp={b0:st[i],b1:st[j],v0:Lv,v1:tg}}
+    const at=x=>ramp?ramp.v0+(ramp.v1-ramp.v0)*Math.min(1,Math.max(0,(x-ramp.b0)/((ramp.b1-ramp.b0)||1))):Lv;
+    seg.push([st[i],st[i+1],at(st[i]),at(st[i+1])]);
+    if(ramp&&st[i+1]>=ramp.b1-1e-6){Lv=ramp.v1;ramp=null}
+  });
+  return x=>{for(const[a,c,v0,v1]of seg)if(x<c-1e-9)return x<=a?v0:v0+(v1-v0)*(x-a)/((c-a)||1);return seg.length?seg.at(-1)[3]:DV[3]};
+}
+function voice(t,m,len,vol,snd,vol2=vol){
   const f=440*2**((m-69)/12);
   const o=ac.createOscillator(),o2=ac.createOscillator(),lp=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
   o.type=o2.type='sawtooth';o.frequency.value=f;o2.frequency.value=f*1.003;
   lp.type='lowpass';lp.Q.value=1.1;
-  const c1=Math.min(12000,f*snd.hi);
+  const c1=Math.min(12000,f*snd.hi*(.55+vol*3));
   lp.frequency.setValueAtTime(Math.min(12000,f*snd.lo),t);lp.frequency.linearRampToValueAtTime(c1,t+snd.att);lp.frequency.setTargetAtTime(c1*.7,t+snd.att,.25);
   const end=t+Math.max(.06,len*.9);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+snd.att);g.gain.setTargetAtTime(vol*.75,t+snd.att,.15);g.gain.setTargetAtTime(0,end,.04);
+  const mid=Math.min(t+snd.att+.2,end);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+snd.att);g.gain.linearRampToValueAtTime(vol*.8,mid);g.gain.linearRampToValueAtTime(vol2*.8,end);g.gain.setTargetAtTime(0,end,.04);
   lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.004,t+.35);
   lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
   o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(master);
@@ -448,10 +558,19 @@ const midiC=n=>60+natS(n.d)+n.alt;
 function blip(n,pi){if(playing)return;try{audio();voice(ac.currentTime+.02,midiC(n),.4,.2,SOUNDS[PARTS[pi].snd])}catch(e){}}
 function play(){
   if(!score.parts.some(a=>a.length)){msg='Add some notes first';status();return}
-  audio();const spb=60/+$('tempo').value,t0=ac.currentTime+.12;sched=[];endT=t0;
-  score.parts.forEach((arr,pi)=>{let t=t0;arr.forEach((n,i)=>{const len=beats(n)*spb;
-    if(!n.rest&&score.on[pi]&&!(i>0&&tied(arr[i-1],n))){let tot=len;for(let j=i;j<arr.length-1&&tied(arr[j],arr[j+1]);j++)tot+=beats(arr[j+1])*spb;voice(t,midiC(n),tot,.14,SOUNDS[PARTS[pi].snd])}
-    sched.push([t,t+len,pi+'-'+i]);t+=len});endT=Math.max(endT,t)});
+  const total=Math.max(...score.parts.map(a=>a.reduce((x,n)=>x+beats(n),0)));
+  if(cursorT>=total-1e-6)cursorT=0;
+  audio();spb=60/+$('tempo').value;startB=cursorT;t0=ac.currentTime+.12;sched=[];
+  const at=b=>t0+(b-startB)*spb;
+  score.parts.forEach((arr,pi)=>{const vol=dynCurve(arr);let b=0;arr.forEach((n,i)=>{const len=beats(n);
+    if(b+len>startB+1e-6)sched.push([at(Math.max(b,startB)),at(b+len),pi+'-'+i]);
+    if(!n.rest&&score.on[pi]&&!(i>0&&tied(arr[i-1],n))){let tot=len;for(let j=i;j<arr.length-1&&tied(arr[j],arr[j+1]);j++)tot+=beats(arr[j+1]);
+      if(b+tot>startB+1e-6){const s0=Math.max(b,startB);voice(at(s0),midiC(n),(b+tot-s0)*spb,vol(s0),SOUNDS[PARTS[pi].snd],vol(b+tot-1e-6))}}
+    b+=len})});
+  endT=at(total);
+  const BL=barLen();
+  for(let b=Math.ceil(startB/METRO_SUB-1e-6)*METRO_SUB;b<total-1e-6;b+=METRO_SUB){const r=b/BL;click(at(b),Math.abs(r-Math.round(r))<1e-6)}
+  metG.gain.value=metroOn?1:0;
   playing=true;$('play').textContent='■ Stop';requestAnimationFrame(tick);
 }
 function mark(keys){
@@ -461,14 +580,18 @@ function mark(keys){
 }
 function tick(){
   if(!playing)return;const now=ac.currentTime;mark(sched.filter(s=>now>=s[0]&&now<s[1]).map(s=>s[2]));
-  if(now>=endT){if($('loop').getAttribute('aria-pressed')==='true'){play();return}stop();return}
+  drawCursor(Math.max(startB,playBeat()));
+  if(now>=endT){const sb=startB;if($('loop').getAttribute('aria-pressed')==='true'){stop(false);cursorT=sb;play();return}stop(false);cursorT=sb;drawCursor(cursorT);return}
   requestAnimationFrame(tick);
 }
-function stop(){
+// stop(true): keep the play line where the music stopped, just before the note sounding then
+function stop(keep=true){
+  if(playing&&keep){const c=colAt(Math.max(startB,playBeat()));cursorT=c?c.T:startB;drawCursor(cursorT);msg='Stopped · press Play to carry on from the gold line, or ⏮ Start to go back';status()}
   playing=false;$('play').textContent='▶ Play';mark([]);
   if(master){const m=master;m.gain.setTargetAtTime(0,ac.currentTime,.02);setTimeout(()=>m.disconnect(),150);master=null}
 }
 $('play').onclick=()=>{try{playing?stop():play()}catch(e){msg='Sound could not start in this browser';status()}};
+$('metro').onclick=()=>{metroOn=!metroOn;if(metG)metG.gain.value=metroOn?1:0;sync()};
 $('loop').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
 $('tempo').oninput=e=>{$('tv').textContent=e.target.value};
 
@@ -481,11 +604,14 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='ArrowUp'){e.preventDefault();move(1)}
   else if(e.key==='ArrowDown'){e.preventDefault();move(-1)}
   else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();del()}
-  else if(e.key==='Escape'){sel=null;render()}
+  else if(e.key==='Escape'){sel=null;arm={dyn:null,hair:null};sync();render()}
   else if(e.key==='d')$('dot').click();
   else if(e.key==='r')$('rest').click();
   else if(e.key==='t')tie();
-  else if('1234'.includes(e.key)&&e.key.length===1){cur.dur=DURS[+e.key-1][0];applyCur()}
+  else if('123456'.includes(e.key)&&e.key.length===1){cur.dur=DURS[+e.key-1][0];applyCur()}
+  else if(e.key==='m')$('metro').click();
+  else if(e.key==='n')setMode(mode==='add'?'pos':'add');
+  else if(e.key==='Home')$('rew').click();
 });
 
 fillSel();sync();render();
