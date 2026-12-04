@@ -12,7 +12,7 @@ A browser app for writing and playing back short five-part brass band scores. Yo
 - **Note entry**: tap a stave to add a note to the end of that part. Tap a note to select it, then change its:
   - length, from semibreve to demisemiquaver (dotted or not, or a rest)
   - pitch (↑ ↓) and accidental
-  - tie, articulation (accent, staccato, both), dynamic (*pp*–*ff*, *mfp*, *fp*, *ffp*) and hairpin
+  - tie, slur (select the first note, press Slur, tap the last), articulation (accent, staccato, both), dynamic (*pp*–*ff*, *mfp*, *fp*, *ffp*) and hairpin
 - **Views**:
   - Concert pitch, or transposed parts.
   - Full score, or a single part.
@@ -40,7 +40,9 @@ A browser app for writing and playing back short five-part brass band scores. Yo
 The whole app is **one file, `index.html`**: there is no build step, no framework and no code dependencies. It makes two kinds of external request:
 
 - **Google Fonts** (Barlow, Barlow Condensed).
-- **Recorded sounds**, only when a part is set to one. These are the FluidR3_GM sound files from [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts) at `https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/<instrument>-mp3.js`, released under CC BY 3.0. The credit line in the help text must stay. To run it, open the file in a browser, or serve the folder statically (GitHub Pages serves `main`).
+- **Recorded sounds**, only when a part is set to one. These are the FluidR3_GM sound files from [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts) at `https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/<instrument>-mp3.js`, released under CC BY 3.0. The credit line in the help text must stay.
+
+To run it, open the file in a browser, or serve the folder statically (GitHub Pages serves `main`).
 
 Within `index.html`:
 
@@ -67,10 +69,16 @@ Within `index.html`:
      - `save()` writes to `localStorage`.
      - `change(fn)` is the one way to edit the score with undo. It pushes history, runs `fn`, saves and re-renders.
    - **Drawing**: all done by building SVG strings.
-     - `glyph()` draws a note or rest, with ledger lines, accidental, stem, flags, dot and articulation.
+     - `glyph()` draws a note or rest, with ledger lines, accidental, stem, flags, dot and articulation. For a beamed note it draws only the stem, to the end `beamBar()` worked out.
+     - `beamGroups()` and `beamBar()` beam quavers and shorter notes automatically:
+       - Notes are grouped by crotchet beat, or by dotted crotchet in 6/8.
+       - In 4/4 and 2/4, a half bar of four plain quavers is one group.
+       - Rests and notes of a crotchet or longer break a group.
+       - Each group has one stem direction, from its average height, and a gently sloped beam.
+       - Semiquavers and demisemiquavers get extra beams, and a lone short note in a group gets a stub.
      - `clef()` and `keysig()` draw the stave start.
      - `layout()` splits each part into bars and gives shared horizontal positions to beats that line up across parts.
-     - `render()` wraps bars into lines (systems) and draws staves, notes, barlines, repeats, time bars, bar numbers, ties, dynamics, hairpins, the metronome mark and the play line. It also stores the hit-testing geometry in `L`.
+     - `render()` wraps bars into lines (systems) and draws staves, notes, barlines, repeats, time bars, bar numbers, ties, slurs, dynamics, hairpins, the metronome mark and the play line. It also stores the hit-testing geometry in `L`.
    - **UI state and controls**:
      - `cur` holds the palette settings for the next note.
      - `sel` is the selected note, and `arm` holds one-shot dynamic or hairpin choices.
@@ -84,6 +92,7 @@ Within `index.html`:
      - A look-ahead scheduler (`pump` every 25 ms, about 150 ms ahead) fires events through `voice()` (two detuned sawtooths, a low-pass filter and vibrato) and `click()`.
      - `retempo()` re-anchors beat-to-time on tempo changes, re-times sounding notes (`retime`) and re-queues unstarted ones.
      - `dynCurve()` gives a part's volume at any beat from dynamics and hairpins.
+     - Slurred notes are played legato, running into the next note, and the notes slurred into get no extra attack.
      - **Recorded sounds**:
        - `loadSound(name)` fetches an instrument file, using the browser's Cache Storage (`bsp-sounds-v1`) so each sound downloads once per device. It reads the base64 MP3 notes out of the file with a regular expression, never `eval`, and decodes them.
        - `prep()` evens out each note's loudness and finds loop points, so notes longer than the 3-second recordings can loop.
@@ -103,12 +112,13 @@ Within `index.html`:
   parts: [ /* 5 arrays of notes, top part first */ ] }
 ```
 
-Each note is `{ d, alt, dur, dot, rest, tie?, art?, dyn?, hair? }`:
+Each note is `{ d, alt, dur, dot, rest, tie?, sl?, art?, dyn?, hair? }`:
 
 - **`d`**: the **concert** diatonic step, where `0` is middle C (C4), `1` is D4, `-7` is C3 and so on.
 - **`alt`**: the **concert** alteration in semitones, from −2 to +2. It is stored in full, not relative to the key signature.
 - **`dur`**: the length in crotchets (4, 2, 1, .5, .25, .125). `dot` makes it 1.5 times as long. `beats(n)` gives the actual length.
 - **`tie`**: ties the note to the next note in the same part. It only takes effect when the next note is the same pitch (`tied()`).
+- **`sl`**: on the first note of a slur, the number of following notes it covers. Slurs never overlap, and `del()` shortens or removes them when notes are deleted. `slurAt()` finds the slur covering a note.
 - **`art`**: `'acc'`, `'stac'` or `'acc-stac'`. **`dyn`** is one of `DYN`. **`hair`** is `'<'` or `'>'`, running to the next dynamic marking.
 
 There are no bar objects: bars are worked out from the running beat total and `barLen()`. Saved files are `{ app: 'brass-score-pad', version: 1, score }`. Whenever you add a field:
@@ -167,7 +177,7 @@ Every change has to work with touch on a phone (about 360–430 px wide) and a t
   - Don't introduce fixed widths or horizontal scrolling. Keep dropdown option text short, because a `<select>` is as wide as its longest option.
 - **Hit-testing** must convert pointer coordinates through `pt()`, which scales from screen pixels to SVG units. The SVG is scaled by `viewBox`, so raw `clientX`/`clientY` are wrong on small screens.
 - **Keyboard shortcuts are extras.** Every action must also be reachable by a visible control.
-  - Shortcuts: Space (play/stop), `1`–`6` (note length), `D` (dot), `R` (rest), `T` (tie), `M` (metronome), `I` (switch click mode), ↑ ↓, Backspace/Delete, Esc, Home, and Ctrl/⌘ with Z, S or O.
+  - Shortcuts: Space (play/stop), `1`–`6` (note length), `D` (dot), `R` (rest), `T` (tie), `S` (slur), `M` (metronome), `I` (switch click mode), ↑ ↓, Backspace/Delete, Esc, Home, and Ctrl/⌘ with Z, S or O.
   - Shortcuts are ignored while focus is in an input or select.
 - **Other expectations**: honour `prefers-reduced-motion`, keep light and dark themes working, and keep `:focus-visible` outlines.
 
