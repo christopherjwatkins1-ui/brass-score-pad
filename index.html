@@ -137,6 +137,7 @@ dialog p{margin:0 0 16px}
 .dlgb{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .b.warn{background:var(--warn);border-color:var(--warn);color:#fff}
 .note{font-size:13px;color:var(--mute);margin:14px 2px 0;max-width:80ch}
+.note a{color:inherit}
 @media(max-width:600px){.sep{display:none}.tempo input[type=range]{width:110px}.b{padding:4px 10px}}
 </style>
 <div class="bar trans">
@@ -172,6 +173,25 @@ dialog p{margin:0 0 16px}
   <button class="b" id="loadF" title="Load a score from a saved file (Ctrl+O)">Load</button>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </div>
+<style>
+.snd{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.snd h2{font:700 20px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:0 0 8px}
+.snd label{display:inline-flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
+.snd label select{color:var(--ink)}
+.snd .st{font-size:12px;min-height:1.3em}
+.snd .st.w{color:var(--warn)}
+.snd .note{margin-top:4px}
+</style>
+<section class="snd" aria-labelledby="sndH">
+  <h2 id="sndH">Sounds</h2>
+  <div class="bar" id="sndSel"></div>
+  <div class="bar">
+    <button class="b" id="sndAll" title="Trumpet for the cornets, French horn for the tenor horn, trombone for the euphonium or baritone, tuba for the tuba">Recorded brass for all parts</button>
+    <button class="b" id="sndSyn">Built-in synth for all</button>
+    <button class="b" id="sndDel" title="Delete the recorded sounds saved on this device">Remove downloaded sounds</button>
+  </div>
+  <p class="note" id="sndMsg">Recorded sounds are downloaded the first time you choose them (about 2–3 MB each), then kept on this device so they work offline. Until a sound is ready, or if it cannot be downloaded, that part plays with the built-in synth.</p>
+</section>
 <dialog id="newDlg" aria-labelledby="newH">
   <h2 id="newH">Start a new score?</h2>
   <p>Your current score, <b id="newName"></b>, will be replaced by an empty one. To keep a copy, save it to a file first.</p>
@@ -181,7 +201,8 @@ dialog p{margin:0 0 16px}
     <button class="b warn" id="newGo">Start new without saving</button>
   </div>
 </dialog>
-<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" (or press I to switch back and forth) and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Set the metronome mark beside the Play button: pick the beat note (for example a dotted crotchet for 6/8) and the beats per minute; it is shown at the top of the score, the metronome clicks on that note value, and you can change the tempo while the music plays. Articulations (accent, staccato) are chosen like note length: they apply to the selected note and to the notes you add next. For repeats, select a note in a bar (or put the play line there) and use the Repeats list to add a start or end repeat, or make it a 1st or 2nd time bar; mark several bars in a row to stretch a time bar over them. Playback follows the repeats. Turn parts off under "Playing" to play along with the others. Your work is kept in this browser automatically; press New to start an empty score (you will be asked first, and can save before you do), Save to download it as a file, and Load to open a saved file later or on another device.</p>
+<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" (or press I to switch back and forth) and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Set the metronome mark beside the Play button: pick the beat note (for example a dotted crotchet for 6/8) and the beats per minute; it is shown at the top of the score, the metronome clicks on that note value, and you can change the tempo while the music plays. Articulations (accent, staccato) are chosen like note length: they apply to the selected note and to the notes you add next. For repeats, select a note in a bar (or put the play line there) and use the Repeats list to add a start or end repeat, or make it a 1st or 2nd time bar; mark several bars in a row to stretch a time bar over them. Playback follows the repeats. Turn parts off under "Playing" to play along with the others. Under "Sounds" at the bottom you can choose a recorded instrument for each part, or keep the built-in synth. Your work is kept in this browser automatically; press New to start an empty score (you will be asked first, and can save before you do), Save to download it as a file, and Load to open a saved file later or on another device.</p>
+<p class="note">Recorded brass sounds: the Fluid (R3) General MIDI SoundFont by Frank Wen, as converted for the web by Benjamin Gleitzman in <a href="https://github.com/gleitz/midi-js-soundfonts">MIDI.js Soundfonts</a>, released under the <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0</a> licence.</p>
 </main>
 
 <script>
@@ -201,6 +222,11 @@ const mmNote=u=>{const g=(MMU.find(x=>x[0]===u)||MMU[2])[2];return{dur:g.dur,dot
 // repeat marks by bar index: s = start repeat, e = end repeat, v = 1st or 2nd time bar
 function okRep(r){const o={};if(r&&typeof r==='object')for(const[k,m]of Object.entries(r)){if(!/^\d+$/.test(k)||!m)continue;const x={};if(m.s)x.s=1;if(m.e)x.e=1;if(m.v===1||m.v===2)x.v=m.v;if(Object.keys(x).length)o[k]=x}return o}
 const RP=k=>score.rep[k]||{};
+// per-part playback sound: the built-in synth, or a recorded General MIDI instrument
+const SNDS=[['synth','Built-in synth'],['trumpet','Trumpet'],['muted_trumpet','Muted trumpet'],['french_horn','French horn'],['trombone','Trombone'],['tuba','Tuba'],['brass_section','Brass section']];
+const SND_REC=['trumpet','trumpet','french_horn','trombone','tuba'];
+const SF_URL='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/',SF_CACHE='bsp-sounds-v1';
+const okSnd=a=>[0,1,2,3,4].map(i=>Array.isArray(a)&&SNDS.some(x=>x[0]===a[i])?a[i]:'synth');
 const okMM=m=>m&&MMU.some(x=>x[0]===m.unit)&&m.bpm>=20&&m.bpm<=240?{unit:m.unit,bpm:Math.round(m.bpm)}:{unit:1,bpm:80};
 const ACCS=[[-1,'♭','Flat'],[0,'♮','Natural'],[1,'♯','Sharp']];
 const ASYM={'-2':'♭♭','-1':'♭','0':'♮','1':'♯','2':'♯♯'};
@@ -237,7 +263,7 @@ function tieArc(x1,x2,y,down){const d=down?1:-1,h=Math.min(9,3+(x2-x1)*.08),y0=y
 function sample(){
   const N=(d,dur)=>({d,alt:keyAlt(-2,deg(d)),dur,dot:false,rest:false});
   const P=a=>a.map(([d,u])=>N(d,u));
-  return{title:'Sample chorale',key:-2,time:'4/4',mm:{unit:1,bpm:80},rep:{},cnt:'Cornet',low:'Euphonium',view:'concert',show:'all',on:[1,1,1,1,1],parts:[
+  return{title:'Sample chorale',key:-2,time:'4/4',mm:{unit:1,bpm:80},rep:{},snd:['synth','synth','synth','synth','synth'],cnt:'Cornet',low:'Euphonium',view:'concert',show:'all',on:[1,1,1,1,1],parts:[
     P([[8,1],[7,1],[6,1],[8,1],[9,2],[11,2],[10,1],[9,1],[8,1],[7,1],[6,4]]),
     P([[6,2],[3,2],[4,2],[6,2],[5,2],[3,2],[3,4]]),
     P([[3,4],[2,4],[0,2],[2,2],[1,4]]),
@@ -246,7 +272,7 @@ function sample(){
 }
 score=sample();
 try{const s=JSON.parse(localStorage.getItem('bsp-score'));if(s&&Array.isArray(s.parts)&&s.parts.length===5)score={...score,...s}}catch(e){}
-score.mm=okMM(score.mm);score.rep=okRep(score.rep);
+score.mm=okMM(score.mm);score.rep=okRep(score.rep);score.snd=okSnd(score.snd);
 $('ttl').value=score.title;
 const save=()=>{score.title=$('ttl').value;try{localStorage.setItem('bsp-score',JSON.stringify(score))}catch(e){}};
 
@@ -453,6 +479,7 @@ function sync(){
   $('dot').setAttribute('aria-pressed',cur.dot);$('rest').setAttribute('aria-pressed',cur.rest);
   const sn=sel&&score.parts[sel.p][sel.i];$('tie').setAttribute('aria-pressed',!!(sn&&sn.tie));
   $('vC').setAttribute('aria-pressed',score.view==='concert');$('vT').setAttribute('aria-pressed',score.view!=='concert');
+  fillSnd();
   $('mix').innerHTML=PARTS.map((P,i)=>`<button class="b" data-mix="${i}" aria-pressed="${!!score.on[i]}">${P.name()}</button>`).join('');
 }
 const dispAlt=(n,pi)=>{const v=view(pi),w=toView(n,v);return{w,v,kv:score.key+v.fifths}};
@@ -573,7 +600,7 @@ $('ttl').addEventListener('input',save);
 // New: warn first (unless the score is empty), offering Cancel, Save-then-new, or discard
 function newScore(){
   if(playing)stop(false);
-  const base=sample(),keep={cnt:score.cnt,low:score.low,view:score.view,show:score.show,on:score.on.slice()};
+  const base=sample(),keep={cnt:score.cnt,low:score.low,view:score.view,show:score.show,on:score.on.slice(),snd:score.snd.slice()};
   $('ttl').value='Untitled score';
   change(()=>{score={...base,...keep,title:'Untitled score',parts:[[],[],[],[],[]]}});
   cursorT=0;resume=null;sel=null;arm={dyn:null,hair:null};
@@ -607,9 +634,9 @@ function loadFile(f){
     stop(false);
     const base=sample();
     change(()=>{score={...base,...s,on:Array.isArray(s.on)&&s.on.length===5?s.on:base.on,parts:s.parts.map(a=>a.map(n=>({d:n.d,alt:n.alt,dur:n.dur,dot:!!n.dot,rest:!!n.rest,tie:!!n.tie,...(okArt(n.art)&&!n.rest?{art:n.art}:{}),...(DYN.includes(n.dyn)?{dyn:n.dyn}:{}),...(n.hair==='<'||n.hair==='>'?{hair:n.hair}:{})})))}});
-    score.mm=okMM(s.mm);score.rep=okRep(s.rep);cursorT=0;resume=null;
+    score.mm=okMM(s.mm);score.rep=okRep(s.rep);score.snd=okSnd(s.snd);cursorT=0;resume=null;
     if(!KEYS.some(k=>k[0]===score.key))score.key=0;if(!TIMES.includes(score.time))score.time='4/4';
-    sel=null;$('ttl').value=score.title||'';save();fillSel();sync();syncTempo();
+    sel=null;$('ttl').value=score.title||'';save();fillSel();sync();syncTempo();loadUsed();
     msg=`Loaded <b>${(score.title||f.name).replace(/[<>&]/g,'')}</b> · press Undo to go back`;render();
   };
   rd.onerror=()=>{msg='That file could not be read';status()};
@@ -646,8 +673,9 @@ const curW=()=>playing?p2w(Math.max(startB,playBeat())):cursorT;
 const curSpb=()=>60/(score.mm.bpm*score.mm.unit);       // seconds per crotchet
 const timeOf=b=>anchorT+(b-anchorB)*spb;
 const playBeat=()=>ac&&playing?anchorB+(ac.currentTime-anchorT)/spb:startB;
+const ctx=()=>ac||(ac=new (window.AudioContext||window.webkitAudioContext)());
 function audio(){
-  if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+  ctx();
   if(ac.state==='suspended')ac.resume();
   if(!master){const c=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.55;master.connect(c);c.connect(ac.destination);metG=ac.createGain();metG.connect(master)}
 }
@@ -655,6 +683,53 @@ function click(t,acc){
   const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=acc?1760:1180;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(acc?.9:.6,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.06);
   o.connect(g);g.connect(metG);o.start(t);o.stop(t+.08);return{os:[o],g};
+}
+// ---- recorded sounds: download (or read from this device's cache), decode, level ----
+const BANK={},SST={};   // name -> {midi: AudioBuffer}; name -> 'loading' | 'ready' | 'error'
+const NI={C:0,Db:1,D:2,Eb:3,E:4,F:5,Gb:6,G:7,Ab:8,A:9,Bb:10,B:11};
+async function sfText(name){
+  const url=SF_URL+name+'-mp3.js';let c=null,r=null;
+  try{if(window.caches)c=await caches.open(SF_CACHE)}catch(e){}
+  if(c)try{r=await c.match(url)}catch(e){}
+  if(!r){r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);if(c)try{await c.put(url,r.clone())}catch(e){}}
+  return r.text();
+}
+// even out loudness (each note scaled to the same steady level) and find loop points for long notes
+function prep(buf){
+  const d=buf.getChannelData(0),sr=buf.sampleRate,a=Math.floor(.3*sr),e=Math.min(d.length,Math.floor(2.5*sr));let q=0;
+  for(let i=a;i<e;i++)q+=d[i]*d[i];const rms=Math.sqrt(q/Math.max(1,e-a));if(rms<1e-4)return false;
+  const k=.4/rms;for(let c=0;c<buf.numberOfChannels;c++){const x=buf.getChannelData(c);for(let i=0;i<x.length;i++)x[i]*=k}
+  const up=t=>{let i=Math.floor(t*sr);while(i<d.length-1&&!(d[i]<=0&&d[i+1]>0))i++;return i/sr};
+  buf._ls=up(.6);buf._le=up(Math.min(2.8,buf.duration-.2));return true;
+}
+function loadSound(name){
+  if(name==='synth'||BANK[name]||SST[name]==='loading')return;
+  SST[name]='loading';fillSnd();
+  (async()=>{
+    const txt=await sfText(name),b={},jobs=[];ctx();
+    for(const x of txt.matchAll(/"([A-G]b?)(-?\d)"\s*:\s*"data:audio\/[\w.+-]+;base64,([A-Za-z0-9+\/=]+)"/g)){
+      const m=12*(+x[2]+1)+NI[x[1]],bin=Uint8Array.from(atob(x[3]),c=>c.charCodeAt(0));
+      jobs.push(ac.decodeAudioData(bin.buffer).then(buf=>{if(prep(buf))b[m]=buf}).catch(()=>{}));
+    }
+    await Promise.all(jobs);
+    if(!Object.keys(b).length)throw new Error('no notes');
+    BANK[name]=b;SST[name]='ready';
+  })().catch(()=>{SST[name]='error'}).finally(fillSnd);
+}
+const loadUsed=()=>[...new Set(score.snd)].forEach(loadSound);
+const bankFor=pi=>BANK[score.snd[pi]]||null;
+// play a recorded note: nearest recorded pitch, shifted if needed; loops the steady middle for long notes
+function sampleVoice(t,m,len,vol,bank,vol2=vol,peak=vol){
+  let k=null;for(const x in bank)if(k===null||Math.abs(x-m)<Math.abs(k-m))k=+x;
+  const buf=bank[k],src=ac.createBufferSource(),lp=ac.createBiquadFilter(),g=ac.createGain(),K=1.2;
+  src.buffer=buf;src.playbackRate.value=2**((m-k)/12);
+  const end=t+Math.max(.06,len*.9),sus=vol2*K*.9;
+  if((end-t+.3)*src.playbackRate.value>buf.duration-.2){src.loop=true;src.loopStart=buf._ls;src.loopEnd=buf._le}
+  lp.type='lowpass';lp.frequency.value=Math.min(16000,1800+peak*40000);   // softer is darker, as with real brass
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak*K,t+.012);g.gain.linearRampToValueAtTime(vol*K*.9,Math.min(t+.15,end));
+  g.gain.linearRampToValueAtTime(sus,end);g.gain.setTargetAtTime(0,end,.05);
+  src.connect(lp);lp.connect(g);g.connect(master);src.start(t);src.stop(end+.4);
+  return{g,os:[src],src,t,sus};
 }
 // volume at any beat of a part, following dynamics and hairpins (default mf)
 function dynCurve(arr){
@@ -686,19 +761,21 @@ function voice(t,m,len,vol,snd,vol2=vol,peak=vol){
   lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
   o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(master);
   [o,o2,lfo].forEach(x=>{x.start(t);x.stop(end+.3)});
-  return{g,os:[o,o2,lfo],t,vol2};
+  return{g,os:[o,o2,lfo],t,sus:vol2*.8};
 }
 // a sounding note's written end moved (tempo change): re-aim its release
 function retime(h,endT){
   const now=ac.currentTime,end=Math.max(now+.02,h.t+Math.max(.06,(endT-h.t)*.9)),gp=h.g.gain;
   if(gp.cancelAndHoldAtTime)gp.cancelAndHoldAtTime(now);else{const v=gp.value;gp.cancelScheduledValues(now);gp.setValueAtTime(v,now)}
-  gp.linearRampToValueAtTime(h.vol2*.8,end);gp.setTargetAtTime(0,end,.04);
+  gp.linearRampToValueAtTime(h.sus,end);gp.setTargetAtTime(0,end,.04);
+  const s=h.src;if(s&&!s.loop&&(end-h.t+.3)*s.playbackRate.value>s.buffer.duration-.2){s.loop=true;s.loopStart=s.buffer._ls;s.loopEnd=s.buffer._le}
   h.os.forEach(o=>{try{o.stop(end+.3)}catch(e){}});
 }
 function fire(e,i){
   const t=Math.max(timeOf(e.b),ac.currentTime);
   if(e.c){const h=click(t,e.acc);fired.push({...h,i,t,c:1,endT:t+.1});return}
-  const h=voice(t,e.m,(e.s-e.b)*spb,e.v0,e.snd,e.v1,e.pk);Object.assign(h,{i,e,endT:timeOf(e.e)+.5});fired.push(h);
+  const bk=bankFor(e.pi),len=(e.s-e.b)*spb;
+  const h=bk?sampleVoice(t,e.m,len,e.v0,bk,e.v1,e.pk):voice(t,e.m,len,e.v0,e.snd,e.v1,e.pk);Object.assign(h,{i,e,endT:timeOf(e.e)+.5});fired.push(h);
 }
 function pump(){
   if(!playing)return;const now=ac.currentTime,hor=anchorB+(now+.15-anchorT)/spb;
@@ -717,7 +794,7 @@ function retempo(){
   pump();
 }
 const midiC=n=>60+natS(n.d)+n.alt;
-function blip(n,pi){if(playing)return;try{audio();voice(ac.currentTime+.02,midiC(n),.4,.2,SOUNDS[PARTS[pi].snd])}catch(e){}}
+function blip(n,pi){if(playing)return;try{audio();const bk=bankFor(pi),t=ac.currentTime+.02;bk?sampleVoice(t,midiC(n),.4,.14,bk):voice(t,midiC(n),.4,.2,SOUNDS[PARTS[pi].snd])}catch(e){}}
 function play(){
   if(!score.parts.some(a=>a.length)){msg='Add some notes first';status();return}
   totalB=Math.max(...score.parts.map(a=>a.reduce((x,n)=>x+beats(n),0)));
@@ -741,7 +818,7 @@ function play(){
       let v0=vol(s0),pk=v0;
       if(fresh&&n.dyn in FPA)pk=dAtk(n.dyn);
       if(fresh&&n.art&&n.art.includes('acc'))pk=Math.max(pk,v0*1.6);
-      evs.push({b:s0+sh,e:e+sh,s:sEnd+sh,m:midiC(n),v0,v1:vol(sEnd-1e-6),pk,snd:SOUNDS[PARTS[pi].snd]});
+      evs.push({b:s0+sh,e:e+sh,s:sEnd+sh,m:midiC(n),v0,v1:vol(sEnd-1e-6),pk,pi,snd:SOUNDS[PARTS[pi].snd]});
     })});
     for(let b=Math.ceil(r.wa/u-1e-6)*u;b<r.wb-1e-6;b+=u){if(b+sh<startB-1e-6)continue;const q=b/BL;evs.push({b:b+sh,c:1,acc:Math.abs(q-Math.round(q))<1e-6})}
   });
@@ -771,6 +848,21 @@ function stop(keep=true){
 $('play').onclick=()=>{try{playing?stop():play()}catch(e){msg='Sound could not start in this browser';status()}};
 $('metro').onclick=()=>{metroOn=!metroOn;if(metG)metG.gain.value=metroOn?1:0;sync()};
 $('loop').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
+function fillSnd(){
+  const el=$('sndSel');if(!el)return;
+  const st=n=>n==='synth'?'':SST[n]==='ready'?'Ready':SST[n]==='error'?'Not downloaded · using synth':'Downloading…';
+  const had=document.activeElement&&document.activeElement.dataset.snd;
+  el.innerHTML=PARTS.map((P,i)=>{const n=score.snd[i];return`<label>${P.name()}<select class="b" data-snd="${i}">${SNDS.map(([v,nm])=>`<option value="${v}"${v===n?' selected':''}>${nm}</option>`).join('')}</select><span class="st${SST[n]==='error'?' w':''}">${st(n)}</span></label>`}).join('');
+  if(had!=null){const s=el.querySelector(`[data-snd="${had}"]`);if(s)s.focus()}
+}
+const setSnd=(i,v)=>{score.snd[i]=v;save();loadSound(v);fillSnd()};
+$('sndSel').addEventListener('change',e=>{const s=e.target.closest('[data-snd]');if(s)setSnd(+s.dataset.snd,s.value)});
+$('sndAll').onclick=()=>SND_REC.forEach((v,i)=>setSnd(i,v));
+$('sndSyn').onclick=()=>[0,1,2,3,4].forEach(i=>setSnd(i,'synth'));
+$('sndDel').onclick=async()=>{
+  let ok=false;try{ok=window.caches?await caches.delete(SF_CACHE):false}catch(e){}
+  $('sndMsg').textContent=ok?'Downloaded sounds removed from this device. Parts set to recorded sounds keep playing them until you close the page, then download them again next time.':'There were no downloaded sounds saved on this device.';
+};
 $('mmu').innerHTML=MMU.map(([u,nm])=>`<option value="${u}">${nm}</option>`).join('');
 function syncTempo(){
   $('mmu').value=score.mm.unit;$('bpm').value=score.mm.bpm;$('tempo').value=score.mm.bpm;
@@ -818,7 +910,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Home')$('rew').click();
 });
 
-fillSel();sync();syncTempo();render();
+fillSel();sync();syncTempo();render();loadUsed();
 const ro=new ResizeObserver(()=>{if(Math.abs(wrap.clientWidth-L.W)>2)render()});ro.observe(wrap);
 }
 </script>

@@ -28,6 +28,7 @@ A browser app for writing and playing back short five-part brass band scores. Yo
   - Metronome on the beat note.
   - Dynamics, hairpins and articulations change the sound.
   - Repeats are followed, including 1st and 2nd time bars.
+  - Each part can use the built-in synth (the default) or a recorded General MIDI instrument: trumpet, muted trumpet, French horn, trombone, tuba or brass section. Choose them under **Sounds** at the bottom of the page.
 - **Saving**:
   - New starts an empty score. If the current score has any notes or repeats, a dialog first offers Cancel, "Save, then start new" or "Start new without saving". Undo brings the old score back.
   - Autosaves to `localStorage` (key `bsp-score`).
@@ -36,7 +37,10 @@ A browser app for writing and playing back short five-part brass band scores. Yo
 
 ## Structure
 
-The whole app is **one file, `index.html`**: there is no build step, no framework and no dependencies. The only external request is Google Fonts (Barlow, Barlow Condensed). To run it, open the file in a browser, or serve the folder statically (GitHub Pages serves `main`).
+The whole app is **one file, `index.html`**: there is no build step, no framework and no code dependencies. It makes two kinds of external request:
+
+- **Google Fonts** (Barlow, Barlow Condensed).
+- **Recorded sounds**, only when a part is set to one. These are the FluidR3_GM sound files from [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts) at `https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/<instrument>-mp3.js`, released under CC BY 3.0. The credit line in the help text must stay. To run it, open the file in a browser, or serve the folder statically (GitHub Pages serves `main`).
 
 Within `index.html`:
 
@@ -80,6 +84,11 @@ Within `index.html`:
      - A look-ahead scheduler (`pump` every 25 ms, about 150 ms ahead) fires events through `voice()` (two detuned sawtooths, a low-pass filter and vibrato) and `click()`.
      - `retempo()` re-anchors beat-to-time on tempo changes, re-times sounding notes (`retime`) and re-queues unstarted ones.
      - `dynCurve()` gives a part's volume at any beat from dynamics and hairpins.
+     - **Recorded sounds**:
+       - `loadSound(name)` fetches an instrument file, using the browser's Cache Storage (`bsp-sounds-v1`) so each sound downloads once per device. It reads the base64 MP3 notes out of the file with a regular expression, never `eval`, and decodes them.
+       - `prep()` evens out each note's loudness and finds loop points, so notes longer than the 3-second recordings can loop.
+       - `sampleVoice()` plays the nearest recorded pitch, shifted if needed, because some top notes are silent and are skipped. It follows the same envelope and dynamics as `voice()`.
+       - `fire()` and `blip()` use the synth for any part whose sound isn't ready, or failed to download.
    - **Keyboard shortcuts and start-up**, at the end. A `ResizeObserver` re-renders when the width changes.
 
 ### Data model (`score`)
@@ -88,6 +97,7 @@ Within `index.html`:
 { title, key /* concert key, -6..4 = flats/sharps */, time: '4/4',
   mm: { unit /* beat note in crotchets: 2, 3, 1, 1.5, .5 */, bpm /* 20–240 */ },
   rep: { [barIndex]: { s?:1 /* start repeat */, e?:1 /* end repeat */, v?:1|2 /* time bar */ } },
+  snd: ['synth'|'trumpet'|'muted_trumpet'|'french_horn'|'trombone'|'tuba'|'brass_section', … ×5] /* per-part sound */,
   cnt: 'Cornet'|'Trumpet', low: 'Euphonium'|'Baritone', view: 'concert'|'transposed',
   show: 'all'|'0'..'4', on: [1,1,1,1,1] /* mixer */,
   parts: [ /* 5 arrays of notes, top part first */ ] }
