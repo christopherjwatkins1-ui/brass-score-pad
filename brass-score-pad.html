@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brass Score Pad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical band-room tool, calm and precise
+IDEA: a conductor's score on a music stand, beside a band-uniform toolbar
+PICTURE: the live five-stave score itself, straight under the title
+COLOUR and TYPE: paper white and ink, maroon band, brass gold accent; Barlow Condensed + Barlow
+LAYOUT: modest title, palette and score settings, score full width, transport; wraps on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#15120f);--paper:light-dark(#fffefb,#1f1b17);--ink:light-dark(#1a1613,#efe9df);--mute:light-dark(#6b625a,#a99e91);--line:light-dark(#ddd5c8,#3a332c);--band:light-dark(#6b1f2a,#4a141c);--brass:light-dark(#a87410,#e6b247);--warn:light-dark(#c0392b,#ff7b6b);--on:#fff6e3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--band);color:var(--on);padding:16px max(4vw,16px);display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;justify-content:space-between}
+.top h1{font-size:clamp(32px,5vw,42px)}
+.top p{margin:0;opacity:.85;font-size:15px}
+</style>
+<header class="top"><h1>Brass Score Pad</h1><p>Five-part brass score · enter at concert pitch · view transposed parts</p></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:16px max(3vw,12px) 40px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.grp{display:flex;gap:4px;flex-wrap:wrap}
+.b{min-height:44px;min-width:44px;padding:4px 12px;border:1px solid var(--line);background:var(--paper);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:500;font-size:15px}
+.b[aria-pressed=true]{background:var(--band);color:var(--on);border-color:var(--band)}
+.b svg{width:18px;height:34px;overflow:visible}
+.b .ico{--c:currentColor;fill:currentColor;cursor:inherit}
+.sep{width:1px;height:32px;background:var(--line);margin:0 4px}
+.acc{font-family:"DejaVu Sans","Segoe UI Symbol",serif;font-size:20px}
+select.b{appearance:auto;padding-right:8px}
+.set label{display:inline-flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
+.set label select{color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--band);border-radius:10px;overflow:hidden}
+.seg .b{border:0;border-radius:0;font-weight:600}
+</style>
+<main>
+<div class="bar" id="palette">
+  <div class="grp" id="durs"></div>
+  <span class="sep"></span>
+  <div class="grp">
+    <button class="b" id="dot" aria-pressed="false" title="Dotted (D)">Dotted</button>
+    <button class="b" id="rest" aria-pressed="false" title="Rest (R)">Rest</button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp" id="accs"></div>
+</div>
+<div class="bar set">
+  <div class="seg" role="group" aria-label="Score view">
+    <button class="b" id="vC" aria-pressed="true">Concert pitch</button>
+    <button class="b" id="vT" aria-pressed="false">Transposed parts</button>
+  </div>
+  <label>Concert key<select class="b" id="key"></select></label>
+  <label>Time<select class="b" id="time"></select></label>
+  <label>Show<select class="b" id="show"></select></label>
+  <label>Parts 1 and 2<select class="b" id="cnt"><option>Cornet</option><option>Trumpet</option></select></label>
+  <label>Part 5<select class="b" id="low"><option>Euphonium</option><option>Baritone</option></select></label>
+</div>
+
+<style>
+.stand{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 8px 6px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.stand input.ttl{border:0;background:none;font:700 24px/1.2 "Barlow Condensed",Barlow,sans-serif;width:100%;text-align:center;padding:4px;border-radius:6px}
+.stand input.ttl:hover{background:var(--bg)}
+.sub{text-align:center;font-size:14px;color:var(--mute);margin:0}
+#wrap{position:relative}
+#score{display:block;width:100%;touch-action:manipulation;cursor:crosshair;user-select:none}
+.stf{stroke:var(--ink);stroke-width:1;opacity:.55}
+.clef{fill:none;stroke:var(--ink);stroke-width:.17;stroke-linecap:round}
+.ink{fill:var(--ink)}
+.ts{fill:var(--ink);font:700 22px "Barlow Condensed",sans-serif}
+.lab{fill:var(--mute);font:600 13px Barlow,sans-serif}
+.lab.on{fill:var(--brass)}
+.ks{fill:var(--ink);font:20px "DejaVu Sans","Segoe UI Symbol",serif}
+.bl{stroke:var(--ink);stroke-width:1.2}.bl.over{stroke:var(--warn);stroke-width:2.5}
+.brk{stroke:var(--ink);stroke-width:3}
+.n{--c:var(--ink);fill:var(--c);cursor:pointer}
+.n .st{stroke:var(--c);fill:none}.n .hol{fill:var(--paper);stroke:var(--c)}
+.n .ac{font:20px "DejaVu Sans","Segoe UI Symbol",serif}
+.n.sel,.n.play{--c:var(--brass)}
+.n .hit{fill:transparent}
+.ghost{fill:var(--brass);opacity:.35;pointer-events:none}
+.status{margin:6px 4px 0;font-size:15px;color:var(--mute);min-height:1.6em}
+.status b{color:var(--ink);font-weight:600}
+.status .w{color:var(--warn)}
+</style>
+<section class="stand">
+  <input class="ttl" id="ttl" aria-label="Score title" value="Sample chorale">
+  <p class="sub" id="sub"></p>
+  <div id="wrap"><svg id="score" role="img" aria-label="Score"></svg></div>
+  <p class="status" id="status"></p>
+</section>
+
+<style>
+.trans{margin-top:14px}
+.play{background:var(--brass);color:#1a1205;border-color:var(--brass);font-weight:700;min-width:96px;justify-content:center}
+.tempo{display:flex;align-items:center;gap:8px;padding:0 6px;font-weight:500;white-space:nowrap}
+.tempo input{width:140px;accent-color:var(--band)}
+.mix{font-size:14px;color:var(--mute);margin-right:2px}
+.note{font-size:13px;color:var(--mute);margin:14px 2px 0;max-width:80ch}
+@media(max-width:600px){.sep{display:none}.tempo input{width:110px}.b{padding:4px 10px}}
+</style>
+<div class="bar trans">
+  <button class="b play" id="play" title="Play / stop (Space)">▶ Play</button>
+  <button class="b" id="loop" aria-pressed="false">Loop</button>
+  <label class="tempo">♩ = <span id="tv">80</span><input type="range" id="tempo" min="40" max="200" value="80" aria-label="Tempo"></label>
+</div>
+<div class="bar"><span class="mix">Playing:</span><div class="grp" id="mix"></div></div>
+<div class="bar">
+  <button class="b" id="up" title="Move selected note up (↑)">↑ Up</button>
+  <button class="b" id="down" title="Move selected note down (↓)">↓ Down</button>
+  <button class="b" id="del" title="Delete selected note, or the last note of the active part (Backspace)">Delete</button>
+  <button class="b" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button class="b" id="clear">Clear all</button>
+</div>
+<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental or pitch. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). Turn parts off under "Playing" to play along with the others. Your score is kept in this browser only.</p>
+</main>
+
+<script>
+{
+const S=10,GAP=86,PADT=48,LABW=40;
+const STEPS=[0,2,4,5,7,9,11],LET='CDEFGAB';
+const DURS=[[4,'Semibreve'],[2,'Minim'],[1,'Crotchet'],[.5,'Quaver']];
+const ACCS=[[-1,'♭','Flat'],[0,'♮','Natural'],[1,'♯','Sharp']];
+const ASYM={'-2':'♭♭','-1':'♭','0':'♮','1':'♯','2':'♯♯'};
+const KEYS=[[-6,'G♭ major'],[-5,'D♭ major'],[-4,'A♭ major'],[-3,'E♭ major'],[-2,'B♭ major'],[-1,'F major'],[0,'C major'],[1,'G major'],[2,'D major'],[3,'A major'],[4,'E major']];
+const TIMES=['4/4','3/4','2/4','6/8'];
+const SHARP_ORDER=[3,0,4,1,5,2,6],FLAT_ORDER=[6,2,5,1,4,0,3];
+const KS_T={s:[10,7,11,8,5,9,6],f:[6,9,5,8,4,7,3]};
+const SOUNDS={cornet:{lo:2.2,hi:9,att:.03},horn:{lo:1.3,hi:4.5,att:.06},euph:{lo:1.3,hi:4,att:.07},tuba:{lo:2,hi:6,att:.08}};
+const $=id=>document.getElementById(id);
+let score;
+const PARTS=[
+  {name:()=>score.cnt+' 1',short:()=>(score.cnt==='Cornet'?'Cnt':'Tpt')+' 1',inst:'B♭',steps:1,semis:2,fifths:2,cclef:'t',snd:'cornet'},
+  {name:()=>score.cnt+' 2',short:()=>(score.cnt==='Cornet'?'Cnt':'Tpt')+' 2',inst:'B♭',steps:1,semis:2,fifths:2,cclef:'t',snd:'cornet'},
+  {name:()=>'Tenor horn',short:()=>'Hn',inst:'E♭',steps:5,semis:9,fifths:3,cclef:'t',snd:'horn'},
+  {name:()=>score.low,short:()=>score.low==='Euphonium'?'Euph':'Bar',inst:'B♭',steps:8,semis:14,fifths:2,cclef:'b',snd:'euph'},
+  {name:()=>'E♭ tuba',short:()=>'Tuba',inst:'E♭',steps:12,semis:21,fifths:3,cclef:'b',snd:'tuba'}];
+
+const oct=d=>Math.floor(d/7),deg=d=>((d%7)+7)%7;
+const natS=d=>12*oct(d)+STEPS[deg(d)];
+const keyAlt=(k,l)=>k>0?(SHARP_ORDER.slice(0,k).includes(l)?1:0):k<0?(FLAT_ORDER.slice(0,-k).includes(l)?-1:0):0;
+const view=pi=>score.view==='concert'?{steps:0,semis:0,fifths:0,clef:PARTS[pi].cclef}:{steps:PARTS[pi].steps,semis:PARTS[pi].semis,fifths:PARTS[pi].fifths,clef:'t'};
+const toView=(n,v)=>{const d=n.d+v.steps;return{d,alt:n.alt+v.semis-(natS(d)-natS(n.d))}};
+const fromView=(wd,walt,v)=>{const d=wd-v.steps;return{d,alt:walt-v.semis+(natS(wd)-natS(d))}};
+const pOf=(d,c)=>c==='t'?d:d+12,dOf=(p,c)=>c==='t'?p:p-12;
+const pname=(d,alt)=>LET[deg(d)]+(alt?ASYM[alt]:'')+(4+oct(d));
+const barLen=()=>{const[a,b]=score.time.split('/').map(Number);return a*4/b};
+const beats=n=>n.dur*(n.dot?1.5:1);
+const yOf=(p,top)=>top+(10-p)*S/2;
+
+function sample(){
+  const N=(d,dur)=>({d,alt:keyAlt(-2,deg(d)),dur,dot:false,rest:false});
+  const P=a=>a.map(([d,u])=>N(d,u));
+  return{title:'Sample chorale',key:-2,time:'4/4',cnt:'Cornet',low:'Euphonium',view:'concert',show:'all',on:[1,1,1,1,1],parts:[
+    P([[8,1],[7,1],[6,1],[8,1],[9,2],[11,2],[10,1],[9,1],[8,1],[7,1],[6,4]]),
+    P([[6,2],[3,2],[4,2],[6,2],[5,2],[3,2],[3,4]]),
+    P([[3,4],[2,4],[0,2],[2,2],[1,4]]),
+    P([[1,2],[-1,2],[-1,2],[2,2],[-4,2],[-2,2],[-1,4]]),
+    P([[-8,4],[-12,4],[-11,4],[-8,4]])]};
+}
+score=sample();
+try{const s=JSON.parse(localStorage.getItem('bsp-score'));if(s&&Array.isArray(s.parts)&&s.parts.length===5)score={...score,...s}}catch(e){}
+$('ttl').value=score.title;
+const save=()=>{score.title=$('ttl').value;try{localStorage.setItem('bsp-score',JSON.stringify(score))}catch(e){}};
+
+let sel=null,active=2,hist=[],cur={dur:1,dot:false,rest:false,acc:null},L={},msg='';
+const svg=$('score'),wrap=$('wrap');
+
+function glyph(n,x,top,p,acc){
+  let s='';
+  if(n.rest){
+    if(n.dur===4)s+=`<rect x="${x-6}" y="${yOf(8,top)}" width="12" height="5"/>`;
+    else if(n.dur===2)s+=`<rect x="${x-6}" y="${yOf(6,top)-5}" width="12" height="5"/>`;
+    else if(n.dur===1)s+=`<path class="st" d="M${x-3} ${yOf(9,top)}l6 7-5 6 6 7c-7-3-9 3-3 7" stroke-width="2.4" stroke-linejoin="round"/>`;
+    else s+=`<circle cx="${x-3}" cy="${yOf(7.5,top)}" r="2.6"/><path class="st" d="M${x-3} ${yOf(7.5,top)+1}q4 3 8-2l-6 18" stroke-width="1.6"/>`;
+    if(n.dot)s+=`<circle cx="${x+10}" cy="${yOf(7,top)}" r="1.8"/>`;
+    return s+`<rect class="hit" x="${x-11}" y="${yOf(10,top)}" width="22" height="${4*S}"/>`;
+  }
+  const y=yOf(p,top);
+  for(let l=0;l>=p;l-=2)s+=`<line class="st" x1="${x-10}" x2="${x+10}" y1="${yOf(l,top)}" y2="${yOf(l,top)}" stroke-width="1.2"/>`;
+  for(let l=12;l<=p;l+=2)s+=`<line class="st" x1="${x-10}" x2="${x+10}" y1="${yOf(l,top)}" y2="${yOf(l,top)}" stroke-width="1.2"/>`;
+  if(acc!=null)s+=`<text class="ac" x="${x-(Math.abs(acc)===2?19:15)}" y="${y+6}" text-anchor="middle">${ASYM[acc]}</text>`;
+  s+=`<ellipse cx="${x}" cy="${y}" rx="${n.dur===4?6.6:5.8}" ry="4.1" transform="rotate(-20 ${x} ${y})"${n.dur>=2?' class="hol" stroke-width="1.8"':''}/>`;
+  if(n.dur<4){
+    const up=p<6,sx=up?x+5.2:x-5.2,ey=up?y-34:y+34;
+    s+=`<line class="st" x1="${sx}" x2="${sx}" y1="${y}" y2="${ey}" stroke-width="1.4"/>`;
+    if(n.dur===.5)s+=up?`<path d="M${sx} ${ey}c1 8 11 10 8 22c0-9-5-12-8-14z"/>`:`<path d="M${sx} ${ey}c1-8 11-10 8-22c0 9-5 12-8 14z"/>`;
+  }
+  if(n.dot)s+=`<circle cx="${x+10}" cy="${p%2===0?y-S/2:y}" r="1.8"/>`;
+  return s+`<rect class="hit" x="${x-11}" y="${y-14}" width="22" height="28"/>`;
+}
+const TCLEF='M.35 .1C.35-.5-.6-.5-.6.2C-.6 1 .9 1 .9 0C.9-1.2-.9-1-.9-2C-.9-3 .4-3.6.4-4.4C.4-5-.1-5-.2-4.4L.3 1.9C.35 2.6-.5 2.7-.5 2.1';
+const BCLEF='M-.6 .1C-.6-.9 1.4-1.1 1.4.4C1.4 1.8 0 2.8-.9 3.2';
+function clef(c,x,top){
+  if(c==='t')return`<g transform="translate(${x} ${yOf(4,top)}) scale(${S})"><path class="clef" d="${TCLEF}"/><circle class="ink" cx="-.42" cy="2.05" r=".3"/></g>`;
+  return`<g transform="translate(${x-4} ${yOf(8,top)}) scale(${S})"><path class="clef" d="${BCLEF}" style="stroke-width:.22"/><circle class="ink" cx="-.5" cy=".1" r=".33"/><circle class="ink" cx="1.9" cy="-.5" r=".17"/><circle class="ink" cx="1.9" cy=".5" r=".17"/></g>`;
+}
+function keysig(k,c,x,top){
+  const pos=k>0?KS_T.s:KS_T.f,sh=c==='t'?0:-2;let s='';
+  for(let j=0;j<Math.abs(k);j++)s+=`<text class="ks" x="${x+j*8}" y="${yOf(pos[j]+sh,top)+6}">${k>0?'♯':'♭'}</text>`;
+  return s;
+}
+
+function layout(){
+  const BL=barLen(),vis=score.show==='all'?[0,1,2,3,4]:[+score.show];
+  const PB=vis.map(pi=>{
+    const v=view(pi),kv=score.key+v.fifths,bars=[];let b={items:[],t:0},state={};
+    score.parts[pi].forEach((n,i)=>{
+      const it={i,on:b.t,n};
+      if(!n.rest){const w=toView(n,v);it.p=pOf(w.d,v.clef);const st=state[w.d]??keyAlt(kv,deg(w.d));it.acc=w.alt!==st?w.alt:null;if(it.acc!=null)state[w.d]=w.alt}
+      b.items.push(it);b.t+=beats(n);
+      if(b.t>=BL-1e-6){b.over=b.t>BL+1e-6;bars.push(b);b={items:[],t:0};state={}}
+    });
+    if(b.items.length){b.open=true;bars.push(b)}
+    return{pi,v,kv,bars};
+  });
+  const nb=Math.max(1,...PB.map(P=>P.bars.length)),B=[];
+  for(let k=0;k<nb;k++){
+    const ons=new Map();
+    PB.forEach(P=>{const bar=P.bars[k];if(bar)bar.items.forEach(it=>{const o=Math.round(it.on*1e3)/1e3,e=ons.get(o)||{acc:0,len:0};if(it.acc!=null)e.acc=Math.max(e.acc,Math.abs(it.acc)===2?16:12);e.len=Math.max(e.len,beats(it.n));ons.set(o,e)})});
+    const os=[...ons.keys()].sort((a,c)=>a-c),pos={};let x=6;
+    os.forEach((o,j)=>{const e=ons.get(o),nx=j<os.length-1?os[j+1]:Math.max(BL,o+e.len);x+=e.acc;pos[o]=x+10;x+=22+(nx-o)*15});
+    B.push({w:os.length?x+6:70,pos});
+  }
+  return{PB,B,vis};
+}
+
+function render(){
+  const W=Math.max(300,wrap.clientWidth),{PB,B,vis}=layout();
+  const maxK=Math.max(...PB.map(P=>Math.abs(P.kv)));
+  const pre=first=>LABW+36+maxK*8+(first?28:8);
+  const lines=[[]];let lx=pre(true);
+  B.forEach((b,k)=>{if(lines.at(-1).length&&lx+b.w>W-6){lines.push([]);lx=pre(false)}lines.at(-1).push(k);lx+=b.w});
+  const sysH=vis.length*GAP+PADT,[tn,td]=score.time.split('/');
+  const open=PB.some(P=>P.bars.at(-1)&&P.bars.at(-1).open);
+  let s='';const over=[];
+  lines.forEach((ks,li)=>{
+    const sy=li*sysH+PADT/2+8;
+    PB.forEach((P,si)=>{
+      const top=sy+si*GAP,c=P.v.clef;
+      for(let p=2;p<=10;p+=2)s+=`<line class="stf" x1="${LABW}" x2="${W-4}" y1="${yOf(p,top)}" y2="${yOf(p,top)}"/>`;
+      s+=`<text class="lab${P.pi===active?' on':''}" x="2" y="${top+2*S+5}">${PARTS[P.pi].short()}</text>`;
+      s+=clef(c,LABW+16,top)+keysig(P.kv,c,LABW+34,top);
+      if(li===0){const tx=LABW+36+maxK*8+12;s+=`<text class="ts" x="${tx}" y="${yOf(8,top)+8}" text-anchor="middle">${tn}</text><text class="ts" x="${tx}" y="${yOf(4,top)+8}" text-anchor="middle">${td}</text>`}
+    });
+    if(vis.length>1)s+=`<line class="brk" x1="${LABW+1}" x2="${LABW+1}" y1="${sy}" y2="${sy+(vis.length-1)*GAP+4*S}"/>`;
+    let x=pre(li===0);
+    ks.forEach(k=>{
+      const last=k===B.length-1;
+      PB.forEach((P,si)=>{
+        const top=sy+si*GAP,bar=P.bars[k];
+        if(bar)bar.items.forEach(it=>{const key=P.pi+'-'+it.i,isSel=sel&&sel.p===P.pi&&sel.i===it.i;s+=`<g class="n${isSel?' sel':''}" data-k="${key}">${glyph(it.n,x+B[k].pos[Math.round(it.on*1e3)/1e3],top,it.p,it.acc)}</g>`});
+        const bx=x+B[k].w-3,isOver=bar&&bar.over;
+        if(isOver)over.push(PARTS[P.pi].short()+' bar '+(k+1));
+        if(last&&!open)s+=`<line class="bl" x1="${bx-5}" x2="${bx-5}" y1="${yOf(10,top)}" y2="${yOf(2,top)}"/><rect class="ink" x="${bx-2}" y="${yOf(10,top)}" width="4" height="${4*S}"/>`;
+        else if(!last)s+=`<line class="bl${isOver?' over':''}" x1="${bx}" x2="${bx}" y1="${yOf(10,top)}" y2="${yOf(2,top)}"/>`;
+      });
+      x+=B[k].w;
+    });
+  });
+  s+=`<ellipse class="ghost" id="ghost" rx="5.8" ry="4.1" cx="-99" cy="-99"/>`;
+  const H=lines.length*sysH+10;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML=s;
+  L={W,sysH,vis,PB,over,nl:lines.length};
+  $('sub').textContent=score.view==='concert'?`Concert pitch · ${KEYS.find(k=>k[0]===score.key)[1]}`:'Transposed parts · as each player reads them';
+  status();
+}
+function status(){
+  let h='';
+  if(sel&&score.parts[sel.p][sel.i]){
+    const n=score.parts[sel.p][sel.i],P=PARTS[sel.p];
+    if(n.rest)h=`<b>${P.name()}, rest ${sel.i+1}</b> selected · change its length above, or Delete`;
+    else{const w=toView(n,{steps:P.steps,semis:P.semis});h=`<b>${P.name()}, note ${sel.i+1}: concert ${pname(n.d,n.alt)}</b> · written ${pname(w.d,w.alt)} in the ${P.name()} part · ↑ ↓ to move it`}
+  }else h=msg||`Tap a stave to add a ${DURS.find(d=>d[0]===cur.dur)[1].toLowerCase()}${cur.rest?' rest':''} to the end of that part`;
+  if(L.over&&L.over.length)h+=` · <span class="w">Too many beats: ${L.over.join(', ')}</span>`;
+  $('status').innerHTML=h;msg='';
+}
+function change(fn){hist.push(JSON.stringify(score));if(hist.length>200)hist.shift();fn();save();render()}
+function sync(){
+  document.querySelectorAll('[data-dur]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dur===cur.dur));
+  document.querySelectorAll('[data-acc]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.acc===cur.acc));
+  $('dot').setAttribute('aria-pressed',cur.dot);$('rest').setAttribute('aria-pressed',cur.rest);
+  $('vC').setAttribute('aria-pressed',score.view==='concert');$('vT').setAttribute('aria-pressed',score.view!=='concert');
+  $('mix').innerHTML=PARTS.map((P,i)=>`<button class="b" data-mix="${i}" aria-pressed="${!!score.on[i]}">${P.name()}</button>`).join('');
+}
+const dispAlt=(n,pi)=>{const v=view(pi),w=toView(n,v);return{w,v,kv:score.key+v.fifths}};
+function select(p,i){
+  sel={p,i};active=p;const n=score.parts[p][i];
+  if(n){const{w,kv}=dispAlt(n,p),def=keyAlt(kv,deg(w.d));cur={dur:n.dur,dot:n.dot,rest:n.rest,acc:n.rest||w.alt===def?null:Math.max(-1,Math.min(1,w.alt))};sync();if(!n.rest)blip(n,p)}
+  render();
+}
+function applyCur(){
+  if(sel){change(()=>{const n=score.parts[sel.p][sel.i];Object.assign(n,{dur:cur.dur,dot:cur.dot,rest:cur.rest});
+    if(!n.rest){const{w,v,kv}=dispAlt(n,sel.p),c=fromView(w.d,cur.acc??keyAlt(kv,deg(w.d)),v);n.d=c.d;n.alt=c.alt}})}
+  else status();
+  sync();
+}
+
+$('durs').innerHTML=DURS.map(([d,nm])=>`<button class="b" data-dur="${d}" title="${nm}"><svg class="ico n" viewBox="-10 -40 22 48">${glyph({dur:d,dot:false,rest:false},0,-35,3,null).replace(/<rect class="hit"[^>]*>/,'')}</svg>${nm}</button>`).join('');
+$('accs').innerHTML=ACCS.map(([a,g,nm])=>`<button class="b" data-acc="${a}" title="${nm}" aria-label="${nm}"><span class="acc">${g}</span></button>`).join('');
+$('key').innerHTML=KEYS.map(([k,nm])=>`<option value="${k}">${nm}</option>`).join('');
+$('time').innerHTML=TIMES.map(t=>`<option>${t}</option>`).join('');
+const fillShow=()=>{$('show').innerHTML=`<option value="all">Full score</option>`+PARTS.map((P,i)=>`<option value="${i}">${P.name()} only</option>`).join('');$('show').value=score.show};
+const fillSel=()=>{$('key').value=score.key;$('time').value=score.time;$('cnt').value=score.cnt;$('low').value=score.low;fillShow()};
+$('durs').addEventListener('click',e=>{const b=e.target.closest('[data-dur]');if(!b)return;cur.dur=+b.dataset.dur;applyCur()});
+$('accs').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const a=+b.dataset.acc;cur.acc=cur.acc===a?null:a;if(cur.acc!=null)cur.rest=false;applyCur()});
+$('dot').onclick=()=>{cur.dot=!cur.dot;applyCur()};
+$('rest').onclick=()=>{cur.rest=!cur.rest;applyCur()};
+$('vC').onclick=()=>{score.view='concert';save();sync();render()};
+$('vT').onclick=()=>{score.view='transposed';save();sync();render()};
+$('key').onchange=e=>change(()=>{score.key=+e.target.value});
+$('time').onchange=e=>change(()=>{score.time=e.target.value});
+$('show').onchange=e=>{score.show=e.target.value;sel=null;save();render()};
+$('cnt').onchange=e=>{score.cnt=e.target.value;save();fillShow();sync();render()};
+$('low').onchange=e=>{score.low=e.target.value;save();fillShow();sync();render()};
+$('mix').addEventListener('click',e=>{const b=e.target.closest('[data-mix]');if(!b)return;const i=+b.dataset.mix;score.on[i]=score.on[i]?0:1;save();sync()});
+
+function pt(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)*L.W/r.width,y:(e.clientY-r.top)*L.W/r.width}}
+function staffAt(q){
+  const li=Math.min(L.nl-1,Math.max(0,Math.floor(q.y/L.sysH))),sy=li*L.sysH+PADT/2+8;
+  let si=Math.round((q.y-sy-2*S)/GAP);si=Math.max(0,Math.min(L.vis.length-1,si));
+  const top=sy+si*GAP,P=L.PB[si];
+  return{P,top,p:Math.max(-4,Math.min(16,Math.round(10-(q.y-top)/(S/2))))};
+}
+svg.addEventListener('click',e=>{
+  const h=e.target.closest('[data-k]');
+  if(h){const[p,i]=h.dataset.k.split('-').map(Number);select(p,i);return}
+  if(sel){sel=null;render();return}
+  const{P,p}=staffAt(pt(e)),pi=P.pi;active=pi;
+  let n;
+  if(cur.rest)n={d:0,alt:0,dur:cur.dur,dot:cur.dot,rest:true};
+  else{const wd=dOf(p,P.v.clef),c=fromView(wd,cur.acc??keyAlt(P.kv,deg(wd)),P.v);n={d:c.d,alt:c.alt,dur:cur.dur,dot:cur.dot,rest:false}}
+  change(()=>score.parts[pi].push(n));if(!n.rest)blip(n,pi);
+});
+svg.addEventListener('pointermove',e=>{
+  const g=$('ghost');if(!g)return;
+  if(e.pointerType!=='mouse'||e.target.closest('[data-k]')||sel||cur.rest){g.setAttribute('cx',-99);return}
+  const q=pt(e),{top,p}=staffAt(q),y=yOf(p,top);
+  g.setAttribute('cx',q.x);g.setAttribute('cy',y);g.setAttribute('transform',`rotate(-20 ${q.x} ${y})`);
+});
+svg.addEventListener('pointerleave',()=>{const g=$('ghost');if(g)g.setAttribute('cx',-99)});
+
+function move(k){
+  if(!sel)return;const n=score.parts[sel.p][sel.i];if(!n||n.rest)return;
+  change(()=>{const{w,v,kv}=dispAlt(n,sel.p),wd=w.d+k,c=fromView(wd,keyAlt(kv,deg(wd)),v);n.d=c.d;n.alt=c.alt});blip(n,sel.p);
+}
+function del(){
+  const p=sel?sel.p:active,arr=score.parts[p];if(!arr.length)return;
+  const i=sel?sel.i:arr.length-1;change(()=>arr.splice(i,1));
+  if(sel){sel=arr.length?{p,i:Math.min(i,arr.length-1)}:null}render();
+}
+$('up').onclick=()=>move(1);$('down').onclick=()=>move(-1);$('del').onclick=del;
+$('undo').onclick=()=>{if(!hist.length){msg='Nothing to undo';status();return}score=JSON.parse(hist.pop());sel=null;save();fillSel();sync();render()};
+$('clear').onclick=()=>{stop();change(()=>{score.parts=[[],[],[],[],[]]});sel=null;msg='Cleared. Press Undo to bring it back';render()};
+$('ttl').addEventListener('input',save);
+
+let ac=null,master=null,playing=false,sched=[],endT=0,lit=new Set();
+function audio(){
+  if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  if(!master){const c=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.55;master.connect(c);c.connect(ac.destination)}
+}
+function voice(t,m,len,vol,snd){
+  const f=440*2**((m-69)/12);
+  const o=ac.createOscillator(),o2=ac.createOscillator(),lp=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+  o.type=o2.type='sawtooth';o.frequency.value=f;o2.frequency.value=f*1.003;
+  lp.type='lowpass';lp.Q.value=1.1;
+  const c1=Math.min(12000,f*snd.hi);
+  lp.frequency.setValueAtTime(Math.min(12000,f*snd.lo),t);lp.frequency.linearRampToValueAtTime(c1,t+snd.att);lp.frequency.setTargetAtTime(c1*.7,t+snd.att,.25);
+  const end=t+Math.max(.06,len*.9);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+snd.att);g.gain.setTargetAtTime(vol*.75,t+snd.att,.15);g.gain.setTargetAtTime(0,end,.04);
+  lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.004,t+.35);
+  lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
+  o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(master);
+  [o,o2,lfo].forEach(x=>{x.start(t);x.stop(end+.3)});
+}
+const midiC=n=>60+natS(n.d)+n.alt;
+function blip(n,pi){if(playing)return;try{audio();voice(ac.currentTime+.02,midiC(n),.4,.2,SOUNDS[PARTS[pi].snd])}catch(e){}}
+function play(){
+  if(!score.parts.some(a=>a.length)){msg='Add some notes first';status();return}
+  audio();const spb=60/+$('tempo').value,t0=ac.currentTime+.12;sched=[];endT=t0;
+  score.parts.forEach((arr,pi)=>{let t=t0;arr.forEach((n,i)=>{const len=beats(n)*spb;if(!n.rest&&score.on[pi])voice(t,midiC(n),len,.14,SOUNDS[PARTS[pi].snd]);sched.push([t,t+len,pi+'-'+i]);t+=len});endT=Math.max(endT,t)});
+  playing=true;$('play').textContent='■ Stop';requestAnimationFrame(tick);
+}
+function mark(keys){
+  const ks=keys.join(',');if(ks===[...lit].join(','))return;
+  svg.querySelectorAll('.n.play').forEach(g=>g.classList.remove('play'));
+  keys.forEach(k=>{const g=svg.querySelector(`[data-k="${k}"]`);if(g)g.classList.add('play')});lit=new Set(keys);
+}
+function tick(){
+  if(!playing)return;const now=ac.currentTime;mark(sched.filter(s=>now>=s[0]&&now<s[1]).map(s=>s[2]));
+  if(now>=endT){if($('loop').getAttribute('aria-pressed')==='true'){play();return}stop();return}
+  requestAnimationFrame(tick);
+}
+function stop(){
+  playing=false;$('play').textContent='▶ Play';mark([]);
+  if(master){const m=master;m.gain.setTargetAtTime(0,ac.currentTime,.02);setTimeout(()=>m.disconnect(),150);master=null}
+}
+$('play').onclick=()=>{try{playing?stop():play()}catch(e){msg='Sound could not start in this browser';status()}};
+$('loop').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
+$('tempo').oninput=e=>{$('tv').textContent=e.target.value};
+
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select'))return;
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click();return}
+  if(e.key===' '){e.preventDefault();$('play').click()}
+  else if(e.key==='ArrowUp'){e.preventDefault();move(1)}
+  else if(e.key==='ArrowDown'){e.preventDefault();move(-1)}
+  else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();del()}
+  else if(e.key==='Escape'){sel=null;render()}
+  else if(e.key==='d')$('dot').click();
+  else if(e.key==='r')$('rest').click();
+  else if('1234'.includes(e.key)&&e.key.length===1){cur.dur=DURS[+e.key-1][0];applyCur()}
+});
+
+fillSel();sync();render();
+const ro=new ResizeObserver(()=>{if(Math.abs(wrap.clientWidth-L.W)>2)render()});ro.observe(wrap);
+}
+</script>
+</body></html>
