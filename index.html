@@ -45,8 +45,8 @@ select.b{appearance:auto;padding-right:8px}
 .durl svg{width:20px;height:40px;overflow:visible}
 .durl select.b{border:0;background:none;font-weight:500}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.dy{font:italic 700 19px/1 "Times New Roman",Georgia,serif;letter-spacing:-.5px;min-width:48px;justify-content:center}
-.dy svg{width:26px;height:14px}
+.dyi{font:italic 700 19px/1 "Times New Roman",Georgia,serif;letter-spacing:-.5px;min-width:22px;text-align:center}
+.dyi:empty::before{content:"–";font-style:normal;font-weight:400;color:var(--mute)}
 </style>
 <main>
 <div class="bar" id="palette">
@@ -59,10 +59,11 @@ select.b{appearance:auto;padding-right:8px}
   </div>
   <span class="sep"></span>
   <div class="grp" id="accs"></div>
-</div>
-<div class="bar" id="dynbar">
-  <span class="mix">Dynamics:</span>
-  <div class="grp" id="dyns"></div>
+  <span class="sep"></span>
+  <div class="grp">
+    <label class="durl" title="Dynamic marking: applies to the selected note, or to the next note you add"><span class="dyi" id="dynIco" aria-hidden="true"></span><span class="vh">Dynamic</span><select class="b" id="dyn"></select></label>
+    <label class="durl" title="Crescendo or diminuendo hairpin, running to the next dynamic marking"><svg id="hairIco" viewBox="0 0 26 14" aria-hidden="true" style="width:26px;height:14px"></svg><span class="vh">Hairpin</span><select class="b" id="hair"></select></label>
+  </div>
 </div>
 <div class="bar set">
   <div class="seg" role="group" aria-label="Score view">
@@ -149,7 +150,7 @@ select.b{appearance:auto;padding-right:8px}
   <button class="b" id="loadF" title="Load a score from a saved file (Ctrl+O)">Load</button>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </div>
-<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking, or pick one first and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Turn parts off under "Playing" to play along with the others. Your work is kept in this browser automatically; press Save to download it as a file, and Load to open a saved file later or on another device.</p>
+<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Turn parts off under "Playing" to play along with the others. Your work is kept in this browser automatically; press Save to download it as a file, and Load to open a saved file later or on another device.</p>
 </main>
 
 <script>
@@ -370,8 +371,9 @@ function change(fn){hist.push(JSON.stringify(score));if(hist.length>200)hist.shi
 function sync(){
   $('dur').value=cur.dur;$('durIco').innerHTML=glyph({dur:cur.dur,dot:cur.dot,rest:cur.rest},0,-35,3,null).replace(/<rect class="hit"[^>]*>/,'');
   const sn0=sel&&score.parts[sel.p][sel.i];
-  document.querySelectorAll('[data-dyn]').forEach(b=>b.setAttribute('aria-pressed',sn0?sn0.dyn===b.dataset.dyn:arm.dyn===b.dataset.dyn));
-  document.querySelectorAll('[data-hair]').forEach(b=>b.setAttribute('aria-pressed',sn0?sn0.hair===b.dataset.hair:arm.hair===b.dataset.hair));
+  const dv=(sn0?sn0.dyn:arm.dyn)||'',hv=(sn0?sn0.hair:arm.hair)||'';
+  $('dyn').value=dv;$('dynIco').textContent=dv;$('hair').value=hv;
+  $('hairIco').innerHTML=hv?`<path d="${hv==='<'?'M25 1L1 7L25 13':'M1 1L25 7L1 13'}" fill="none" stroke="currentColor" stroke-width="1.6"/>`:`<path d="M6 7H20" stroke="currentColor" stroke-width="1.4" opacity=".5"/>`;
   $('mAdd').setAttribute('aria-pressed',mode==='add');$('mPos').setAttribute('aria-pressed',mode==='pos');$('metro').setAttribute('aria-pressed',metroOn);
   document.querySelectorAll('[data-acc]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.acc===cur.acc));
   $('dot').setAttribute('aria-pressed',cur.dot);$('rest').setAttribute('aria-pressed',cur.rest);
@@ -394,22 +396,23 @@ function applyCur(){
 }
 
 $('dur').innerHTML=DURS.map(([d,nm],i)=>`<option value="${d}">${nm} (${i+1})</option>`).join('');
-$('dyns').innerHTML=DYN.map(d=>`<button class="b dy" data-dyn="${d}" title="${d}" aria-pressed="false">${d}</button>`).join('')+'<span class="sep"></span>'+
-  HAIRS.map(([h,nm])=>`<button class="b" data-hair="${h}" title="${nm} hairpin, to the next dynamic marking" aria-pressed="false"><svg viewBox="0 0 26 14" aria-hidden="true" style="width:26px;height:14px"><path d="${h==='<'?'M25 1L1 7L25 13':'M1 1L25 7L1 13'}" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>${h==='<'?'Cresc.':'Dim.'}</button>`).join('');
+const DYN_NAMES={pp:'pianissimo',p:'piano',mp:'mezzo piano',mf:'mezzo forte',f:'forte',ff:'fortissimo'};
+$('dyn').innerHTML='<option value="">No dynamic</option>'+DYN.map(d=>`<option value="${d}">${d} · ${DYN_NAMES[d]}</option>`).join('');
+$('hair').innerHTML='<option value="">No hairpin</option>'+HAIRS.map(([h,nm])=>`<option value="${h}">${nm} ${h==='<'?'(cresc.)':'(dim.)'}</option>`).join('');
 $('accs').innerHTML=ACCS.map(([a,g,nm])=>`<button class="b" data-acc="${a}" title="${nm}" aria-label="${nm}"><span class="acc">${g}</span></button>`).join('');
 $('key').innerHTML=KEYS.map(([k,nm])=>`<option value="${k}">${nm}</option>`).join('');
 $('time').innerHTML=TIMES.map(t=>`<option>${t}</option>`).join('');
 const fillShow=()=>{$('show').innerHTML=`<option value="all">Full score</option>`+PARTS.map((P,i)=>`<option value="${i}">${P.name()} only</option>`).join('');$('show').value=score.show};
 const fillSel=()=>{$('key').value=score.key;$('time').value=score.time;$('cnt').value=score.cnt;$('low').value=score.low;fillShow()};
 $('dur').onchange=e=>{cur.dur=+e.target.value;applyCur()};
-$('dyns').addEventListener('click',e=>{
-  const b=e.target.closest('[data-dyn],[data-hair]');if(!b)return;
-  const f=b.dataset.dyn?'dyn':'hair',v=b.dataset[f];
-  if(sel&&score.parts[sel.p][sel.i]){const n=score.parts[sel.p][sel.i];change(()=>{if(n[f]===v)delete n[f];else n[f]=v});sync();return}
-  arm[f]=arm[f]===v?null:v;
+function setMark(f,v){
+  if(sel&&score.parts[sel.p][sel.i]){const n=score.parts[sel.p][sel.i];change(()=>{if(v)n[f]=v;else delete n[f]});sync();return}
+  arm[f]=v||null;
   msg=arm[f]?`The next note you add will get ${f==='dyn'?'<i>'+v+'</i>':(v==='<'?'a crescendo':'a diminuendo')}. Or select a note first to mark that one.`:'';
   sync();status();
-});
+}
+$('dyn').onchange=e=>setMark('dyn',e.target.value);
+$('hair').onchange=e=>setMark('hair',e.target.value);
 $('accs').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const a=+b.dataset.acc;cur.acc=cur.acc===a?null:a;if(cur.acc!=null)cur.rest=false;applyCur()});
 $('dot').onclick=()=>{cur.dot=!cur.dot;applyCur()};
 $('rest').onclick=()=>{cur.rest=!cur.rest;applyCur()};
