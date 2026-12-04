@@ -1,0 +1,171 @@
+# Brass Score Pad
+
+A browser app for writing and playing back short five-part brass band scores. You enter notes at concert pitch, see either the concert score or each player's transposed part, and hear it played back with a built-in synth, metronome, dynamics and repeats.
+
+## What it does
+
+- **Five parts**, top to bottom:
+  - Cornet 1 and Cornet 2 (or Trumpet 1 and 2)
+  - Tenor horn
+  - Euphonium (or Baritone)
+  - E♭ tuba
+- **Note entry**: tap a stave to add a note to the end of that part. Tap a note to select it, then change its:
+  - length, from semibreve to demisemiquaver (dotted or not, or a rest)
+  - pitch (↑ ↓) and accidental
+  - tie, articulation (accent, staccato, both), dynamic (*pp*–*ff*, *mfp*, *fp*, *ffp*) and hairpin
+- **Views**:
+  - Concert pitch, or transposed parts.
+  - Full score, or a single part.
+  - Concert key (G♭–E major) and time signature (4/4, 3/4, 2/4, 6/8).
+- **Score marks**:
+  - Bar numbers, from bar 2.
+  - A metronome mark (beat note and bpm), shown above the first stave.
+  - Start and end repeats, and 1st and 2nd time bars.
+- **Playback** (Web Audio synth):
+  - Parts can be muted. Loop is available.
+  - A gold play line can be set by clicking the score; it follows the music and stays where it stopped.
+  - Live tempo changes: slider, number box, and − / + buttons that repeat while held.
+  - Metronome on the beat note.
+  - Dynamics, hairpins and articulations change the sound.
+  - Repeats are followed, including 1st and 2nd time bars.
+- **Saving**:
+  - Autosaves to `localStorage` (key `bsp-score`).
+  - Save / Load to a `.json` file.
+  - Undo (up to 200 steps).
+
+## Structure
+
+The whole app is **one file, `index.html`**: there is no build step, no framework and no dependencies. The only external request is Google Fonts (Barlow, Barlow Condensed). To run it, open the file in a browser, or serve the folder statically (GitHub Pages serves `main`).
+
+Within `index.html`:
+
+1. **Design tokens and page sections.** `:root` CSS custom properties hold the colours, using `light-dark()` so light and dark themes both work. Each UI section has its own `<style>` block placed just before its markup:
+   - header
+   - palette and settings toolbars
+   - the score "stand" (`<svg id="score">`)
+   - transport: play, metronome, tempo
+   - click mode, mixer, edit and file buttons
+   - help text
+2. **One `<script>` with a block `{ … }`** so nothing leaks to `window`. It is organised in this order:
+   - **Constants**:
+     - `S`, `GAP`, `PADT`, `LABW`, `MMH`: stave spacing and layout sizes, in SVG units.
+     - `DURS`, `DYN`/`DV`, `ARTS`, `HAIRS`, `MMU`, `KEYS`, `TIMES`: the musical vocabularies.
+     - `PARTS`: per-instrument transposition and sound.
+   - **Pitch helpers**:
+     - `natS` and `keyAlt`: semitone and key-signature maths.
+     - `view`, `toView`, `fromView`: convert between concert and written pitch.
+     - `pOf`, `dOf`: stave position for each clef.
+     - `pname`: pitch names for the status line.
+   - **Model and persistence**:
+     - `sample()` builds the default score.
+     - `okMM` and `okRep` validate stored or loaded data.
+     - `save()` writes to `localStorage`.
+     - `change(fn)` is the one way to edit the score with undo. It pushes history, runs `fn`, saves and re-renders.
+   - **Drawing**: all done by building SVG strings.
+     - `glyph()` draws a note or rest, with ledger lines, accidental, stem, flags, dot and articulation.
+     - `clef()` and `keysig()` draw the stave start.
+     - `layout()` splits each part into bars and gives shared horizontal positions to beats that line up across parts.
+     - `render()` wraps bars into lines (systems) and draws staves, notes, barlines, repeats, time bars, bar numbers, ties, dynamics, hairpins, the metronome mark and the play line. It also stores the hit-testing geometry in `L`.
+   - **UI state and controls**:
+     - `cur` holds the palette settings for the next note.
+     - `sel` is the selected note, and `arm` holds one-shot dynamic or hairpin choices.
+     - `mode` is `'add'` or `'pos'`, and `cursorT` is the play line's written beat.
+     - `sync()` updates the controls from that state.
+     - `applyCur()` and `setMark()` apply choices to the selected note.
+     - Pointer handlers use `pt()`, `staffAt()` and `setCursorAt()` to work out what was clicked.
+   - **Audio**:
+     - `perfRuns()` turns repeat marks into the playing order: runs of written bars, with mappings `w2p` and `p2w`.
+     - `play()` builds an event list for notes and metronome clicks in performed beats.
+     - A look-ahead scheduler (`pump` every 25 ms, about 150 ms ahead) fires events through `voice()` (two detuned sawtooths, a low-pass filter and vibrato) and `click()`.
+     - `retempo()` re-anchors beat-to-time on tempo changes, re-times sounding notes (`retime`) and re-queues unstarted ones.
+     - `dynCurve()` gives a part's volume at any beat from dynamics and hairpins.
+   - **Keyboard shortcuts and start-up**, at the end. A `ResizeObserver` re-renders when the width changes.
+
+### Data model (`score`)
+
+```js
+{ title, key /* concert key, -6..4 = flats/sharps */, time: '4/4',
+  mm: { unit /* beat note in crotchets: 2, 3, 1, 1.5, .5 */, bpm /* 20–240 */ },
+  rep: { [barIndex]: { s?:1 /* start repeat */, e?:1 /* end repeat */, v?:1|2 /* time bar */ } },
+  cnt: 'Cornet'|'Trumpet', low: 'Euphonium'|'Baritone', view: 'concert'|'transposed',
+  show: 'all'|'0'..'4', on: [1,1,1,1,1] /* mixer */,
+  parts: [ /* 5 arrays of notes, top part first */ ] }
+```
+
+Each note is `{ d, alt, dur, dot, rest, tie?, art?, dyn?, hair? }`:
+
+- **`d`**: the **concert** diatonic step, where `0` is middle C (C4), `1` is D4, `-7` is C3 and so on.
+- **`alt`**: the **concert** alteration in semitones, from −2 to +2. It is stored in full, not relative to the key signature.
+- **`dur`**: the length in crotchets (4, 2, 1, .5, .25, .125). `dot` makes it 1.5 times as long. `beats(n)` gives the actual length.
+- **`tie`**: ties the note to the next note in the same part. It only takes effect when the next note is the same pitch (`tied()`).
+- **`art`**: `'acc'`, `'stac'` or `'acc-stac'`. **`dyn`** is one of `DYN`. **`hair`** is `'<'` or `'>'`, running to the next dynamic marking.
+
+There are no bar objects: bars are worked out from the running beat total and `barLen()`. Saved files are `{ app: 'brass-score-pad', version: 1, score }`. Whenever you add a field:
+
+- validate it in `loadFile()` and, where needed, at the `localStorage` load;
+- give it a default in `sample()`, so older files and autosaves still open.
+
+## Conventions
+
+### British note names and terms
+
+Use British terminology in the UI, code, comments and docs. Some score markings use the usual Italian or symbolic names alongside: *Cresc.*, *Dim.*, ‖:, and dynamic names such as forte-piano.
+
+| Use | Not |
+|---|---|
+| semibreve, minim, crotchet, quaver, semiquaver, demisemiquaver | whole/half/quarter/eighth… note |
+| bar, barline | measure |
+| stave (plural staves) | staff |
+| 1st / 2nd time bar | 1st/2nd ending |
+| tie, accent, staccato, hairpin | |
+
+Note letters are A–G with ♭ ♯ ♮ symbols. Octave numbers follow scientific pitch (C4 = middle C), and the default key is B♭ major.
+
+### Concert pitch is stored internally
+
+`score.parts` always holds **concert** pitch (`d`, `alt`). Transposition happens only when drawing (`toView`) and when entering or editing in the transposed view (`fromView`). Never store written pitch. Playback (`midiC`) reads concert pitch directly. Ties, chains (`chain()`) and pitch moves (`move()`) compare and change concert values. The concert key is `score.key`; a part's written key is `score.key + PARTS[i].fifths`.
+
+### Brass band transpositions, all parts in treble clef
+
+Brass band parts are written in **treble clef for every instrument**, including euphonium, baritone and tuba. Each is written above concert pitch by the interval in `PARTS` (`steps` is diatonic steps up, `semis` is semitones up, `fifths` is sharps added to the key signature):
+
+| Part | Instrument | Written above concert | steps / semis / fifths |
+|---|---|---|---|
+| Cornet (or Trumpet) 1 and 2 | B♭ | major 2nd | 1 / 2 / +2 |
+| Tenor horn | E♭ | major 6th | 5 / 9 / +3 |
+| Euphonium (or Baritone) | B♭ (treble clef) | major 9th | 8 / 14 / +2 |
+| E♭ tuba | E♭ (treble clef) | octave + major 6th | 12 / 21 / +3 |
+
+- **Transposed view**: every part is in treble clef with its transposed key signature (`view()` returns clef `'t'`).
+- **Concert view**: only there do euphonium/baritone and tuba use bass clef (`cclef: 'b'`), like a conductor's concert-pitch score.
+
+Keep these intervals and the treble-clef rule when adding instruments or views. If you add a bass-clef option for euphonium or tuba parts, it must be an explicit choice, not the default.
+
+### Must work well on phone, tablet and desktop
+
+Every change has to work with touch on a phone (about 360–430 px wide) and a tablet (about 768–1024 px), as well as mouse and keyboard on a laptop or desktop. In practice:
+
+- **Touch targets** are at least 44 × 44 px: `.b` sets `min-height` and `min-width` to 44px. Don't add smaller controls.
+- **Pointer handling**:
+  - Use `click` and pointer events, never hover alone.
+  - The ghost-note preview is mouse-only (`pointerType === 'mouse'`).
+  - Press-and-hold controls use `pointerdown`/`pointerup`/`pointerleave`/`pointercancel`, and `touch-action: manipulation` to avoid double-tap zoom.
+- **Layout wraps instead of overflowing**:
+  - Toolbars are `flex-wrap` groups, and `.sep` dividers hide below 600px.
+  - The score SVG takes the full width; `render()` wraps bars into lines to fit `wrap.clientWidth`, and the `ResizeObserver` re-renders when the width changes.
+  - Don't introduce fixed widths or horizontal scrolling. Keep dropdown option text short, because a `<select>` is as wide as its longest option.
+- **Hit-testing** must convert pointer coordinates through `pt()`, which scales from screen pixels to SVG units. The SVG is scaled by `viewBox`, so raw `clientX`/`clientY` are wrong on small screens.
+- **Keyboard shortcuts are extras.** Every action must also be reachable by a visible control.
+  - Shortcuts: Space (play/stop), `1`–`6` (note length), `D` (dot), `R` (rest), `T` (tie), `M` (metronome), `I` (switch click mode), ↑ ↓, Backspace/Delete, Esc, Home, and Ctrl/⌘ with Z, S or O.
+  - Shortcuts are ignored while focus is in an input or select.
+- **Other expectations**: honour `prefers-reduced-motion`, keep light and dark themes working, and keep `:focus-visible` outlines.
+
+## Working on it
+
+- Keep it a single self-contained `index.html` unless there's a strong reason to split it. Match the existing compact style: short helper names and template-string SVG.
+- **Score edits go through `change(fn)`** so undo, autosave and re-render all happen. Settings that shouldn't be undoable (view, mixer, tempo) call `save()` and `render()` directly.
+- **Test in a real browser at phone, tablet and desktop widths**, for example with Playwright at 430, 820 and 1100 px. Check that:
+  - drawing looks right (take screenshots);
+  - there are no console errors;
+  - for audio changes, the scheduled notes and clicks are right: wrap `AudioContext.prototype.createOscillator` to record start times and frequencies.
+- **Keep the in-page help text up to date**: when behaviour changes, update the `<p class="note">` under the score.
