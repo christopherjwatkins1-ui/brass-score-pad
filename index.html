@@ -130,6 +130,12 @@ select.b{appearance:auto;padding-right:8px}
 .tempo .step{font-size:22px;font-weight:600;padding:0;justify-content:center;touch-action:manipulation}
 .tempo .bpm{width:76px;padding:4px 8px;font-weight:600;text-align:center}
 .mix{font-size:14px;color:var(--mute);margin-right:2px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);padding:20px 22px;max-width:min(460px,calc(100vw - 24px));box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font:700 24px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:0 0 8px}
+dialog p{margin:0 0 16px}
+.dlgb{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.b.warn{background:var(--warn);border-color:var(--warn);color:#fff}
 .note{font-size:13px;color:var(--mute);margin:14px 2px 0;max-width:80ch}
 @media(max-width:600px){.sep{display:none}.tempo input[type=range]{width:110px}.b{padding:4px 10px}}
 </style>
@@ -161,11 +167,21 @@ select.b{appearance:auto;padding-right:8px}
   <button class="b" id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button class="b" id="clear">Clear all</button>
   <span class="sep"></span>
+  <button class="b" id="newF" title="Start a new, empty score">New</button>
   <button class="b" id="saveF" title="Save this score to a file on your device (Ctrl+S)">Save</button>
   <button class="b" id="loadF" title="Load a score from a saved file (Ctrl+O)">Load</button>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </div>
-<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" (or press I to switch back and forth) and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Set the metronome mark beside the Play button: pick the beat note (for example a dotted crotchet for 6/8) and the beats per minute; it is shown at the top of the score, the metronome clicks on that note value, and you can change the tempo while the music plays. Articulations (accent, staccato) are chosen like note length: they apply to the selected note and to the notes you add next. For repeats, select a note in a bar (or put the play line there) and use the Repeats list to add a start or end repeat, or make it a 1st or 2nd time bar; mark several bars in a row to stretch a time bar over them. Playback follows the repeats. Turn parts off under "Playing" to play along with the others. Your work is kept in this browser automatically; press Save to download it as a file, and Load to open a saved file later or on another device.</p>
+<dialog id="newDlg" aria-labelledby="newH">
+  <h2 id="newH">Start a new score?</h2>
+  <p>Your current score, <b id="newName"></b>, will be replaced by an empty one. To keep a copy, save it to a file first.</p>
+  <div class="dlgb">
+    <button class="b" id="newCancel" autofocus>Cancel</button>
+    <button class="b" id="newSave">Save, then start new</button>
+    <button class="b warn" id="newGo">Start new without saving</button>
+  </div>
+</dialog>
+<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" (or press I to switch back and forth) and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Set the metronome mark beside the Play button: pick the beat note (for example a dotted crotchet for 6/8) and the beats per minute; it is shown at the top of the score, the metronome clicks on that note value, and you can change the tempo while the music plays. Articulations (accent, staccato) are chosen like note length: they apply to the selected note and to the notes you add next. For repeats, select a note in a bar (or put the play line there) and use the Repeats list to add a start or end repeat, or make it a 1st or 2nd time bar; mark several bars in a row to stretch a time bar over them. Playback follows the repeats. Turn parts off under "Playing" to play along with the others. Your work is kept in this browser automatically; press New to start an empty score (you will be asked first, and can save before you do), Save to download it as a file, and Load to open a saved file later or on another device.</p>
 </main>
 
 <script>
@@ -551,9 +567,26 @@ const setMode=m=>{mode=m;if(m==='pos')sel=null;sync();render()};
 $('mAdd').onclick=()=>setMode('add');$('mPos').onclick=()=>setMode('pos');
 $('rew').onclick=()=>{if(playing)stop(false);cursorT=0;resume=null;render()};
 $('up').onclick=()=>move(1);$('down').onclick=()=>move(-1);$('del').onclick=del;
-$('undo').onclick=()=>{if(!hist.length){msg='Nothing to undo';status();return}const mm=score.mm;score=JSON.parse(hist.pop());score.mm=mm;sel=null;save();fillSel();sync();render()};
+$('undo').onclick=()=>{if(!hist.length){msg='Nothing to undo';status();return}const mm=score.mm;score=JSON.parse(hist.pop());score.mm=mm;$('ttl').value=score.title||'';sel=null;save();fillSel();sync();render()};
 $('clear').onclick=()=>{stop(false);cursorT=0;change(()=>{score.parts=[[],[],[],[],[]];score.rep={}});resume=null;sel=null;msg='Cleared. Press Undo to bring it back';render()};
 $('ttl').addEventListener('input',save);
+// New: warn first (unless the score is empty), offering Cancel, Save-then-new, or discard
+function newScore(){
+  if(playing)stop(false);
+  const base=sample(),keep={cnt:score.cnt,low:score.low,view:score.view,show:score.show,on:score.on.slice()};
+  $('ttl').value='Untitled score';
+  change(()=>{score={...base,...keep,title:'Untitled score',parts:[[],[],[],[],[]]}});
+  cursorT=0;resume=null;sel=null;arm={dyn:null,hair:null};
+  fillSel();sync();syncTempo();msg='New score started · press Undo to get the previous one back';render();
+}
+$('newF').onclick=()=>{
+  save();
+  if(!score.parts.some(a=>a.length)&&!Object.keys(score.rep).length){newScore();return}
+  $('newName').textContent=score.title||'Untitled score';$('newDlg').showModal();
+};
+$('newCancel').onclick=()=>$('newDlg').close();
+$('newSave').onclick=()=>{saveFile();$('newDlg').close();newScore();msg='Saved your score to a file, then started a new one';status()};
+$('newGo').onclick=()=>{$('newDlg').close();newScore()};
 function saveFile(){
   save();
   const blob=new Blob([JSON.stringify({app:'brass-score-pad',version:1,score},null,1)],{type:'application/json'});

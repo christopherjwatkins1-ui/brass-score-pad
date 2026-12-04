@@ -29,6 +29,7 @@ A browser app for writing and playing back short five-part brass band scores. Yo
   - Dynamics, hairpins and articulations change the sound.
   - Repeats are followed, including 1st and 2nd time bars.
 - **Saving**:
+  - New starts an empty score. If the current score has any notes or repeats, a dialog first offers Cancel, "Save, then start new" or "Start new without saving". Undo brings the old score back.
   - Autosaves to `localStorage` (key `bsp-score`).
   - Save / Load to a `.json` file.
   - Undo (up to 200 steps).
