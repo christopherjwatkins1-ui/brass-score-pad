@@ -63,6 +63,7 @@ select.b{appearance:auto;padding-right:8px}
   <div class="grp">
     <label class="durl" title="Dynamic marking: applies to the selected note, or to the next note you add"><span class="dyi" id="dynIco" aria-hidden="true"></span><span class="vh">Dynamic</span><select class="b" id="dyn"></select></label>
     <label class="durl" title="Articulation: applies to the selected note, and to the notes you add until you change it"><svg id="artIco" viewBox="-8 -12 16 24" aria-hidden="true" style="width:16px;height:24px"></svg><span class="vh">Articulation</span><select class="b" id="art"></select></label>
+    <label class="durl" title="Tuplet: applies to the selected notes; with nothing selected, the notes you add next form tuplets until you change this"><span class="dyi" id="tupIco" aria-hidden="true"></span><span class="vh">Tuplet</span><select class="b" id="tup"></select></label>
     <label class="durl" title="Crescendo or diminuendo hairpin, running to the next dynamic marking"><svg id="hairIco" viewBox="0 0 26 14" aria-hidden="true" style="width:26px;height:14px"></svg><span class="vh">Hairpin</span><select class="b" id="hair"></select></label>
   </div>
 </div>
@@ -106,6 +107,8 @@ select.b{appearance:auto;padding-right:8px}
 .bnum{fill:var(--mute);font:600 12px Barlow,sans-serif;pointer-events:none}
 .vol{stroke:var(--ink);stroke-width:1.3;fill:none}
 .voltx{fill:var(--ink);font:700 14px Barlow,sans-serif}
+.tpn{fill:var(--ink);font:italic 700 14px "Times New Roman",Georgia,serif;pointer-events:none}
+.tpb{fill:none;stroke:var(--ink);stroke-width:1.2;pointer-events:none}
 .dtx{fill:var(--ink);font:italic 700 17px "Times New Roman",Georgia,serif;pointer-events:none}
 .hp{fill:none;stroke:var(--ink);stroke-width:1.3;pointer-events:none}
 .cur{stroke:var(--brass);stroke-width:3;stroke-linecap:round;pointer-events:none}
@@ -166,6 +169,7 @@ dialog p{margin:0 0 16px}
   <button class="b" id="up" title="Move selected note up (↑)">↑ Up</button>
   <button class="b" id="down" title="Move selected note down (↓)">↓ Down</button>
   <button class="b" id="del" title="Delete selected note, or the last note of the active part (Backspace)">Delete</button>
+  <button class="b" id="many" aria-pressed="false" title="Select several notes by tapping them (or Ctrl/⌘-click; Shift-click selects a run)">Select several</button>
   <button class="b" id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button class="b" id="clear">Clear all</button>
   <span class="sep"></span>
@@ -202,7 +206,7 @@ dialog p{margin:0 0 16px}
     <button class="b warn" id="newGo">Start new without saving</button>
   </div>
 </dialog>
-<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" (or press I to switch back and forth) and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To slur notes, select the first one, press Slur, then tap the last one; press Slur on a slurred note to remove it. Slurred notes play smoothly joined. Quavers and shorter notes are beamed automatically by the beat (in dotted-crotchet groups in 6/8). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Set the metronome mark beside the Play button: pick the beat note (for example a dotted crotchet for 6/8) and the beats per minute; it is shown at the top of the score, the metronome clicks on that note value, and you can change the tempo while the music plays. Articulations (accent, staccato) are chosen like note length: they apply to the selected note and to the notes you add next. For repeats, select a note in a bar (or put the play line there) and use the Repeats list to add a start or end repeat, or make it a 1st or 2nd time bar; mark several bars in a row to stretch a time bar over them. Playback follows the repeats. Turn parts off under "Playing" to play along with the others. Under "Sounds" at the bottom you can choose a recorded instrument for each part, or keep the built-in synth. Your work is kept in this browser automatically; press New to start an empty score (you will be asked first, and can save before you do), Save to download it as a file, and Load to open a saved file later or on another device.</p>
+<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" (or press I to switch back and forth) and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To select several notes, Ctrl-click (⌘-click on a Mac) each one, Shift-click to select a run, or turn on "Select several" and tap them; length, dot, rest, accidental, articulation, dynamic, ↑ ↓, Tie, Slur, Tuplet and Delete then apply to them all. For tuplets, select the notes and choose from the Tuplet list (duplet, triplet, quintuplet, sextuplet, septuplet); with one note selected the tuplet starts there, and with nothing selected the notes you add next form tuplets until you choose "No tuplet". To slur notes, select the first one, press Slur, then tap the last one; press Slur on a slurred note to remove it. Slurred notes play smoothly joined. Quavers and shorter notes are beamed automatically by the beat (in dotted-crotchet groups in 6/8). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Set the metronome mark beside the Play button: pick the beat note (for example a dotted crotchet for 6/8) and the beats per minute; it is shown at the top of the score, the metronome clicks on that note value, and you can change the tempo while the music plays. Articulations (accent, staccato) are chosen like note length: they apply to the selected note and to the notes you add next. For repeats, select a note in a bar (or put the play line there) and use the Repeats list to add a start or end repeat, or make it a 1st or 2nd time bar; mark several bars in a row to stretch a time bar over them. Playback follows the repeats. Turn parts off under "Playing" to play along with the others. Under "Sounds" at the bottom you can choose a recorded instrument for each part, or keep the built-in synth. Your work is kept in this browser automatically; press New to start an empty score (you will be asked first, and can save before you do), Save to download it as a file, and Load to open a saved file later or on another device.</p>
 <p class="note">Recorded brass sounds: the Fluid (R3) General MIDI SoundFont by Frank Wen, as converted for the web by Benjamin Gleitzman in <a href="https://github.com/gleitz/midi-js-soundfonts">MIDI.js Soundfonts</a>, released under the <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0</a> licence.</p>
 </main>
 
@@ -216,6 +220,8 @@ const DLV={pp:0,p:1,mp:2,mf:3,f:4,ff:5},FPA={mfp:3,fp:4,ffp:5};
 const dSus=d=>DV[d in FPA?1:DLV[d]],dAtk=d=>DV[d in FPA?FPA[d]:DLV[d]];   // level held after the marking / level of its attack
 const ARTS=[['acc','Accent (>)'],['stac','Staccato (.)'],['acc-stac','Accent and staccato']];
 const okArt=a=>ARTS.some(x=>x[0]===a);
+const TUPS=[[2,3,'Duplet'],[3,2,'Triplet'],[5,4,'Quintuplet'],[6,4,'Sextuplet'],[7,4,'Septuplet']];
+const okTq=t=>Array.isArray(t)&&TUPS.some(x=>x[0]===t[0]&&x[1]===t[1]);
 const HAIRS=[['<','Crescendo'],['>','Diminuendo']];
 // metronome-mark beat notes, in crotchets: the metronome clicks on this note value
 const MMU=[[2,'Minim',{dur:2}],[3,'Dotted minim',{dur:2,dot:true}],[1,'Crotchet',{dur:1}],[1.5,'Dotted crotchet',{dur:1,dot:true}],[.5,'Quaver',{dur:.5}]];
@@ -254,10 +260,26 @@ const fromView=(wd,walt,v)=>{const d=wd-v.steps;return{d,alt:walt-v.semis+(natS(
 const pOf=(d,c)=>c==='t'?d:d+12,dOf=(p,c)=>c==='t'?p:p-12;
 const pname=(d,alt)=>LET[deg(d)]+(alt?ASYM[alt]:'')+(4+oct(d));
 const barLen=()=>{const[a,b]=score.time.split('/').map(Number);return a*4/b};
-const beats=n=>n.dur*(n.dot?1.5:1);
+// a note in a tuplet carries tq = [n, m]: n notes in the time of m, so it lasts m/n of its written value
+const beats=n=>n.dur*(n.dot?1.5:1)*(n.tq?n.tq[1]/n.tq[0]:1);
 const yOf=(p,top)=>top+(10-p)*S/2;
 const tied=(a,b)=>!!(a&&b&&a.tie&&!a.rest&&!b.rest&&a.d===b.d&&a.alt===b.alt);
 function chain(p,i){const a=score.parts[p];let s=i,e=i;while(s>0&&tied(a[s-1],a[s]))s--;while(e<a.length-1&&tied(a[e],a[e+1]))e++;const r=[];for(let j=s;j<=e;j++)r.push(j);return r}
+// tuplet groups: the first note holds tg (how many notes are in the group); groups never overlap
+function tupAt(arr,i){for(let k=i;k>=0;k--)if(arr[k].tg&&k+arr[k].tg-1>=i)return k;return null}
+function clearTup(arr,k){for(let j=k;j<k+arr[k].tg&&j<arr.length;j++)delete arr[j].tq;delete arr[k].tg}
+function makeTup(arr,a,b,t){
+  arr.forEach((n,k)=>{if(n.tg&&k<=b&&k+n.tg-1>=a)clearTup(arr,k)});
+  for(let j=a;j<=b;j++)arr[j].tq=[t[0],t[1]];arr[a].tg=b-a+1;
+}
+// delete note i of a part, shortening any slur or tuplet group it belonged to
+function delAt(arr,i){
+  arr.forEach((n,k)=>{
+    if(n.sl){if(k===i)delete n.sl;else if(k<i&&k+n.sl>=i){n.sl--;if(n.sl<1)delete n.sl}}
+    if(n.tg){if(k===i){if(n.tg>1)arr[i+1].tg=n.tg-1;delete n.tg}else if(k<i&&k+n.tg-1>=i)n.tg--}
+  });
+  arr.splice(i,1);
+}
 function slurArc(xa,ya,xb,yb,h,d){const w=xb-xa,c=h*1.33;
   return`<path class="tie" d="M${xa} ${ya}C${xa+w*.25} ${ya+d*c},${xb-w*.25} ${yb+d*c},${xb} ${yb}C${xb-w*.25} ${yb+d*(c-2.6)},${xa+w*.25} ${ya+d*(c-2.6)},${xa} ${ya}z"/>`}
 function tieArc(x1,x2,y,down){const d=down?1:-1,h=Math.min(9,3+(x2-x1)*.08),y0=y+d*7;
@@ -279,7 +301,7 @@ score.mm=okMM(score.mm);score.rep=okRep(score.rep);score.snd=okSnd(score.snd);
 $('ttl').value=score.title;
 const save=()=>{score.title=$('ttl').value;try{localStorage.setItem('bsp-score',JSON.stringify(score))}catch(e){}};
 
-let sel=null,active=2,hist=[],cur={dur:1,dot:false,rest:false,acc:null,art:''},L={},msg='',mode='add',cursorT=0,slurPick=null,arm={dyn:null,hair:null},metroOn=false;
+let sel=null,active=2,hist=[],cur={dur:1,dot:false,rest:false,acc:null,art:''},L={},msg='',mode='add',cursorT=0,slurPick=null,msel=[],many=false,tupArm=0,pend=null,arm={dyn:null,hair:null},metroOn=false;
 const svg=$('score'),wrap=$('wrap');
 
 const nflags=d=>d===.5?1:d===.25?2:d===.125?3:0;
@@ -322,7 +344,7 @@ function beamGroups(items){
     const bi=Math.floor(it.on/U+1e-6);if(!g||g.bi!==bi){g={bi,its:[]};G.push(g)}g.its.push(it);
   });
   if(score.time==='4/4'||score.time==='2/4'){
-    const plain=g=>g.its.length===2&&g.its.every(it=>it.n.dur===.5&&!it.n.dot);
+    const plain=g=>g.its.length===2&&g.its.every(it=>it.n.dur===.5&&!it.n.dot&&!it.n.tq);
     for(let j=0;j<G.length-1;j++){const a=G[j],b=G[j+1];
       if(a.bi%2===0&&b.bi===a.bi+1&&plain(a)&&plain(b)&&b.its[0].i===a.its[1].i+1){a.its.push(...b.its);G.splice(j+1,1)}}
   }
@@ -345,7 +367,7 @@ function beamBar(items,xOf,top){
       if(i+1<fl.length&&fl[i+1]>=lev)svg+=seg(xs[i],xs[i+1],lev);
       else if(!(i>0&&fl[i-1]>=lev))svg+=i===0?seg(xs[i],xs[i]+9,lev):seg(xs[i]-9,xs[i],lev);   // stub for a lone short note
     });
-    its.forEach((it,i)=>{st[it.i]={up,ey:by(xs[i])}});
+    const g=top+'-'+its[0].i;its.forEach((it,i)=>{st[it.i]={up,ey:by(xs[i]),g}});
   });
   return{st,svg};
 }
@@ -387,6 +409,7 @@ function layout(){
 }
 
 function render(){
+  if(!sel)msel=[];msel=msel.filter(k=>{const[p,i]=k.split('-').map(Number);return score.parts[p]&&score.parts[p][i]});
   const W=Math.max(300,wrap.clientWidth),{PB,B,vis}=layout();
   const maxK=Math.max(...PB.map(P=>Math.abs(P.kv)));
   const pre=first=>LABW+36+maxK*8+(first?28:8);
@@ -397,7 +420,7 @@ function render(){
   B.forEach((b,k)=>{if(lines.at(-1).length&&lx+b.w>W-6){lines.push([]);lx=pre(false)}lines.at(-1).push(k);lx+=b.w});
   const sysH=vis.length*GAP+PADT,[tn,td]=score.time.split('/');
   const open=PB.some(P=>P.bars.at(-1)&&P.bars.at(-1).open);
-  let s='';const over=[],np={},ap={},COLS=[];
+  let s='';const over=[],np={},ap={},tx={},gN={},COLS=[];
   lines.forEach((ks,li)=>{
     const sy=li*sysH+PADT/2+8+MMH;
     PB.forEach((P,si)=>{
@@ -417,10 +440,11 @@ function render(){
         const top=sy+si*GAP,bar=P.bars[k];
         const xOf=it=>x+B[k].pos[Math.round(it.on*1e3)/1e3],BM=bar?beamBar(bar.items,xOf,top):{st:{},svg:''};
         s+=BM.svg;
-        if(bar)bar.items.forEach(it=>{const key=P.pi+'-'+it.i,isSel=sel&&sel.p===P.pi&&sel.i===it.i,nx=xOf(it),bm=BM.st[it.i];
+        if(bar)bar.items.forEach(it=>{const key=P.pi+'-'+it.i,isSel=isSelK(P.pi,it.i),nx=xOf(it),bm=BM.st[it.i];
           if(!it.n.rest){const y=yOf(it.p,top),up=bm?bm.up:it.p<6,stem=it.n.dur<4,ey=bm?bm.ey:up?y-34-Math.max(0,nflags(it.n.dur)-1)*7:y+34;
             np[key]={x:nx,y,li,top,down:up,up,hi:Math.min(y-5,stem&&up?ey:y),lo:Math.max(y+5,stem&&!up?ey:y)}}
           const a=np[key];ap[key]={x:nx,li,top,lo:it.n.rest?0:Math.max(a.lo,a.y+(it.n.art&&a.up?(it.n.art==='acc-stac'?22:14):0))};
+          tx[key]=a?{x:nx,li,hi:a.hi,lo:a.lo,up:a.up,g:bm&&bm.g}:{x:nx,li,hi:top+8,lo:top+32,up:null,g:null};if(bm)gN[bm.g]=(gN[bm.g]||0)+1;
           s+=`<g class="n${isSel?' sel':''}" data-k="${key}">${glyph(it.n,nx,top,it.p,it.acc,bm)}</g>`});
         const bx=x+B[k].w-3,isOver=bar&&bar.over;
         if(isOver)over.push(PARTS[P.pi].short()+' bar '+(k+1));
@@ -463,6 +487,19 @@ function render(){
       l.forEach(a=>{if(a.x>xa+1&&a.x<xb-1){const need=above?chord(a.x)-ey(a):ey(a)-chord(a.x);if(need>-h)h=Math.max(h,need+4)}});
       s+=slurArc(xa,ya,xb,yb,Math.min(h,45),d);
     });
+  })});
+  // tuplets: the number on the stem side; a bracket too, unless the group is exactly one beamed group
+  PB.forEach(P=>{const arr=score.parts[P.pi];arr.forEach((n,k)=>{
+    if(!n.tg)return;const its=[];for(let j=k;j<k+n.tg&&j<arr.length;j++){const t=tx[P.pi+'-'+j];if(t)its.push(t)}
+    if(!its.length)return;const L0=its.filter(t=>t.li===its[0].li),ns=L0.filter(t=>t.up!=null),keys=[];
+    for(let j=k;j<k+n.tg&&j<arr.length;j++)if(tx[P.pi+'-'+j]&&tx[P.pi+'-'+j].li===its[0].li)keys.push(P.pi+'-'+j);
+    const up=!ns.length||ns.filter(t=>t.up).length*2>=ns.length,num=n.tq?n.tq[0]:'';
+    const beamed=ns.length===n.tg&&L0.length===n.tg&&ns[0].g&&ns.every(t=>t.g===ns[0].g)&&gN[ns[0].g]===n.tg;
+    const xa=L0[0].x-8,xb=L0.at(-1).x+8,xm=(xa+xb)/2,ext=up?Math.min(...L0.map(t=>t.hi)):Math.max(...L0.map(t=>t.lo));
+    if(!up)keys.forEach(q=>{if(ap[q])ap[q].lo=Math.max(ap[q].lo,ext+(beamed?16:14))});   // keep dynamics clear of a number below
+    if(beamed){s+=`<text class="tpn" x="${xm}" y="${up?ext-5:ext+15}" text-anchor="middle">${num}</text>`;return}
+    const ly=up?ext-10:ext+10,h=up?5:-5;
+    s+=`<path class="tpb" d="M${xa} ${ly+h}V${ly}H${xm-8}M${xm+8} ${ly}H${xb}V${ly+h}"/><text class="tpn" x="${xm}" y="${ly+4.5}" text-anchor="middle">${num}</text>`;
   })});
   // dynamics and hairpins
   PB.forEach(P=>{const arr=score.parts[P.pi];arr.forEach((n,i)=>{
@@ -520,12 +557,14 @@ function fillRep(){
 function status(){
   let h='';
   if(slurPick)h='<b>Slur:</b> now tap the last note of the slur, or press Slur again to cancel';
+  else if(msel.length>1)h=`<b>${msel.length} notes selected</b> · length, dot, rest, accidental, articulation, dynamic, ↑ ↓, Tie, Slur, Tuplet and Delete apply to all of them`;
   else if(sel&&score.parts[sel.p][sel.i]){
     const n=score.parts[sel.p][sel.i],P=PARTS[sel.p];
-    const dd=(slurAt(score.parts[sel.p],sel.i)!=null?' · slurred':'')+(n.art?' · '+ARTS.find(a=>a[0]===n.art)[1].replace(/ \(.*/,'').toLowerCase():'')+(n.dyn?` · <i>${n.dyn}</i>`:'')+(n.hair?` · ${n.hair==='<'?'crescendo':'diminuendo'} from here`:'');
+    const tk=tupAt(score.parts[sel.p],sel.i),dd=(tk!=null?' · '+TUPS.find(x=>x[0]===score.parts[sel.p][tk].tq[0])[2].toLowerCase():'')+(slurAt(score.parts[sel.p],sel.i)!=null?' · slurred':'')+(n.art?' · '+ARTS.find(a=>a[0]===n.art)[1].replace(/ \(.*/,'').toLowerCase():'')+(n.dyn?` · <i>${n.dyn}</i>`:'')+(n.hair?` · ${n.hair==='<'?'crescendo':'diminuendo'} from here`:'');
     if(n.rest)h=`<b>${P.name()}, rest ${sel.i+1}</b>${dd} · change its length above, or Delete`;
     else{const w=toView(n,{steps:P.steps,semis:P.semis});h=`<b>${P.name()}, note ${sel.i+1}: concert ${pname(n.d,n.alt)}</b>${dd} · written ${pname(w.d,w.alt)} in the ${P.name()} part · ↑ ↓ to move it`}
   }else h=msg||(mode==='pos'?'Click the score to choose where playback starts':`Tap a stave to add a ${DURS.find(d=>d[0]===cur.dur)[1].toLowerCase()}${cur.rest?' rest':''}${arm.dyn?' marked '+arm.dyn:''}${arm.hair?' starting a '+(arm.hair==='<'?'crescendo':'diminuendo'):''} to the end of that part`);
+  if(msg&&(sel||msel.length>1))h=msg;   // a message about the last action wins over the selection summary
   if(L.over&&L.over.length)h+=` · <span class="w">Too many beats: ${L.over.join(', ')}</span>`;
   if(L.badTie&&L.badTie.length)h+=` · <span class="w">A tie needs the next note at the same pitch: ${L.badTie.join(', ')}</span>`;
   $('status').innerHTML=h;msg='';
@@ -535,6 +574,9 @@ function sync(){
   $('dur').value=cur.dur;$('durIco').innerHTML=glyph({dur:cur.dur,dot:cur.dot,rest:cur.rest},0,-35,3,null).replace(/<rect class="hit"[^>]*>/,'');
   const sn0=sel&&score.parts[sel.p][sel.i];
   const dv=(sn0?sn0.dyn:arm.dyn)||'',hv=(sn0?sn0.hair:arm.hair)||'';
+  {const tk=sn0&&tupAt(score.parts[sel.p],sel.i),tv=tk!=null&&sn0?score.parts[sel.p][tk].tq[0]:sn0?0:tupArm;
+   $('tup').value=tv;$('tupIco').textContent=tv||'';}
+  $('many').setAttribute('aria-pressed',many);
   $('art').value=cur.art||'';
   $('artIco').innerHTML=!cur.art?`<path d="M-5 0H5" stroke="currentColor" stroke-width="1.4" opacity=".5"/>`:
     (cur.art.includes('acc')?`<path d="M-6 ${cur.art==='acc'?-4:-9}L6 ${cur.art==='acc'?0:-5}L-6 ${cur.art==='acc'?4:-1}" fill="none" stroke="currentColor" stroke-width="1.6"/>`:'')+(cur.art.includes('stac')?`<circle cx="0" cy="${cur.art==='stac'?0:6}" r="2.4" fill="currentColor"/>`:'');
@@ -549,16 +591,40 @@ function sync(){
   fillSnd();
   $('mix').innerHTML=PARTS.map((P,i)=>`<button class="b" data-mix="${i}" aria-pressed="${!!score.on[i]}">${P.name()}</button>`).join('');
 }
+// the notes an edit applies to: the multi-selection if there is one, else the selected note
+const isSelK=(p,i)=>(sel&&sel.p===p&&sel.i===i)||msel.includes(p+'-'+i);
+function targets(){
+  const T=msel.length>1?msel.map(k=>{const[p,i]=k.split('-').map(Number);return{p,i}}):sel?[sel]:[];
+  return T.filter(t=>score.parts[t.p]&&score.parts[t.p][t.i]);
+}
+const byPart=T=>{const o={};T.forEach(({p,i})=>(o[p]=o[p]||[]).push(i));for(const p in o)o[p].sort((a,b)=>a-b);return o};
+const loadCur=(p,i)=>{const n=score.parts[p][i];if(!n)return;const{w,kv}=dispAlt(n,p),def=keyAlt(kv,deg(w.d));cur={dur:n.dur,dot:n.dot,rest:n.rest,acc:n.rest||w.alt===def?null:Math.max(-1,Math.min(1,w.alt)),art:n.art||''}};
 const dispAlt=(n,pi)=>{const v=view(pi),w=toView(n,v);return{w,v,kv:score.key+v.fifths}};
 function select(p,i){
-  sel={p,i};active=p;const n=score.parts[p][i];
-  if(n){const{w,kv}=dispAlt(n,p),def=keyAlt(kv,deg(w.d));cur={dur:n.dur,dot:n.dot,rest:n.rest,acc:n.rest||w.alt===def?null:Math.max(-1,Math.min(1,w.alt)),art:n.art||''};sync();if(!n.rest)blip(n,p)}
+  sel={p,i};active=p;msel=[];const n=score.parts[p][i];
+  if(n){loadCur(p,i);sync();if(!n.rest)blip(n,p)}
   render();
 }
-function applyCur(){
-  if(sel){change(()=>{const arr=score.parts[sel.p],ch=chain(sel.p,sel.i),n=arr[sel.i];Object.assign(n,{dur:cur.dur,dot:cur.dot,rest:cur.rest});if(cur.art&&!n.rest)n.art=cur.art;else delete n.art;
-    if(n.rest){n.tie=false;if(sel.i>0)arr[sel.i-1].tie=false}
-    else{const{w,v,kv}=dispAlt(n,sel.p),c=fromView(w.d,cur.acc??keyAlt(kv,deg(w.d)),v);ch.forEach(j=>{arr[j].d=c.d;arr[j].alt=c.alt})}})}
+// Ctrl/⌘-click (or "Select several") adds or removes a note; Shift-click selects a run in one part
+function pick(p,i,range){
+  if(!msel.length&&sel)msel=[sel.p+'-'+sel.i];
+  const k=p+'-'+i;
+  if(range&&sel&&sel.p===p){const a=Math.min(sel.i,i),b=Math.max(sel.i,i);for(let j=a;j<=b;j++)if(!msel.includes(p+'-'+j))msel.push(p+'-'+j);sel={p,i}}
+  else if(msel.includes(k)){msel=msel.filter(x=>x!==k);if(sel&&sel.p===p&&sel.i===i){const l=msel.at(-1);sel=l?{p:+l.split('-')[0],i:+l.split('-')[1]}:null}}
+  else{msel.push(k);sel={p,i}}
+  if(sel){active=sel.p;loadCur(sel.p,sel.i)}
+  sync();render();
+}
+// apply one palette setting (f: dur, dot, rest, acc or art) to every selected note
+function applyCur(f){
+  const T=targets();
+  if(T.length)change(()=>T.forEach(({p,i})=>{const arr=score.parts[p],n=arr[i];
+    if(f==='dur')n.dur=cur.dur;
+    else if(f==='dot')n.dot=cur.dot;
+    else if(f==='rest'){n.rest=cur.rest;if(n.rest){n.tie=false;delete n.art;if(i>0)arr[i-1].tie=false}}
+    else if(f==='art'){if(cur.art&&!n.rest)n.art=cur.art;else delete n.art}
+    else if(f==='acc'&&!n.rest){const{w,v,kv}=dispAlt(n,p),c=fromView(w.d,cur.acc??keyAlt(kv,deg(w.d)),v);chain(p,i).forEach(j=>{arr[j].d=c.d;arr[j].alt=c.alt})}
+  }));
   else status();
   sync();
 }
@@ -567,16 +633,18 @@ $('dur').innerHTML=DURS.map(([d,nm],i)=>`<option value="${d}">${nm} (${i+1})</op
 const DYN_NAMES={pp:'pianissimo',p:'piano',mp:'mezzo piano',mf:'mezzo forte',f:'forte',ff:'fortissimo',mfp:'mezzo forte-piano',fp:'forte-piano',ffp:'fortissimo-piano'};
 $('dyn').innerHTML='<option value="">No dynamic</option>'+DYN.map(d=>`<option value="${d}">${d} · ${DYN_NAMES[d]}</option>`).join('');
 $('art').innerHTML='<option value="">No articulation</option>'+ARTS.map(([a,nm])=>`<option value="${a}">${nm}</option>`).join('');
-$('art').onchange=e=>{cur.art=e.target.value;if(!sel){const nm=cur.art&&ARTS.find(a=>a[0]===cur.art)[1].replace(/ \(.*/,'').toLowerCase();msg=cur.art?`Notes you add will have ${nm==='accent'?'an accent':nm==='staccato'?'a staccato':'an accent and staccato'} until you change this`:''}applyCur()};
+$('art').onchange=e=>{cur.art=e.target.value;if(!targets().length){const nm=cur.art&&ARTS.find(a=>a[0]===cur.art)[1].replace(/ \(.*/,'').toLowerCase();msg=cur.art?`Notes you add will have ${nm==='accent'?'an accent':nm==='staccato'?'a staccato':'an accent and staccato'} until you change this`:''}applyCur('art')};
 $('hair').innerHTML='<option value="">No hairpin</option>'+HAIRS.map(([h,nm])=>`<option value="${h}">${nm} ${h==='<'?'(cresc.)':'(dim.)'}</option>`).join('');
 $('accs').innerHTML=ACCS.map(([a,g,nm])=>`<button class="b" data-acc="${a}" title="${nm}" aria-label="${nm}"><span class="acc">${g}</span></button>`).join('');
 $('key').innerHTML=KEYS.map(([k,nm])=>`<option value="${k}">${nm}</option>`).join('');
 $('time').innerHTML=TIMES.map(t=>`<option>${t}</option>`).join('');
 const fillShow=()=>{$('show').innerHTML=`<option value="all">Full score</option>`+PARTS.map((P,i)=>`<option value="${i}">${P.name()} only</option>`).join('');$('show').value=score.show};
 const fillSel=()=>{$('key').value=score.key;$('time').value=score.time;$('cnt').value=score.cnt;$('low').value=score.low;fillShow()};
-$('dur').onchange=e=>{cur.dur=+e.target.value;applyCur()};
+$('dur').onchange=e=>{cur.dur=+e.target.value;applyCur('dur')};
 function setMark(f,v){
-  if(sel&&score.parts[sel.p][sel.i]){const n=score.parts[sel.p][sel.i];change(()=>{if(v)n[f]=v;else delete n[f]});sync();return}
+  const T=targets();
+  if(T.length){const P=byPart(T);   // a dynamic goes on every selected note; a hairpin starts at each part's first selected note
+    change(()=>{for(const p in P)(f==='hair'?[P[p][0]]:P[p]).forEach(i=>{const n=score.parts[p][i];if(v)n[f]=v;else delete n[f]})});sync();return}
   arm[f]=v||null;
   msg=arm[f]?`The next note you add will get ${f==='dyn'?'<i>'+v+'</i>':(v==='<'?'a crescendo':'a diminuendo')}. Or select a note first to mark that one.`:'';
   sync();status();
@@ -591,12 +659,27 @@ $('rep').onchange=e=>{
     if(Object.keys(m).length)score.rep[k]=m;else delete score.rep[k];
   });
 };
+$('tup').innerHTML='<option value="0">No tuplet</option>'+TUPS.map(([n,m,nm])=>`<option value="${n}">${nm} (${n})</option>`).join('');
+$('tup').onchange=e=>{
+  const v=+e.target.value,t=TUPS.find(x=>x[0]===v),T=targets();
+  if(!T.length){tupArm=v;pend=null;msg=v?`The notes you add will be ${t[2].toLowerCase()}s, ${v} at a time, until you change this`:'';sync();status();return}
+  const P=byPart(T),ranges=[];
+  for(const p in P){const ix=P[p],arr=score.parts[p];let a=ix[0],b=ix.at(-1);
+    if(v&&ix.length===1){b=a+v-1;if(b>=arr.length){msg=`A ${t[2].toLowerCase()} needs ${v} notes from the selected one: add the notes first, or select them all`;sync();status();return}}
+    if(v&&b-a+1!==ix.length){msg='Select notes that are next to each other in a part';sync();status();return}
+    ranges.push([+p,a,b])}
+  change(()=>ranges.forEach(([p,a,b])=>{const arr=score.parts[p];
+    if(!v){arr.forEach((n,k)=>{if(n.tg&&k<=b&&k+n.tg-1>=a)clearTup(arr,k)})}else makeTup(arr,a,b,t)}));
+  msg=v?`${t[2]} made · the bar warning shows if the beats no longer add up`:'Tuplet removed';sync();status();
+};
 $('dyn').onchange=e=>setMark('dyn',e.target.value);
 $('hair').onchange=e=>setMark('hair',e.target.value);
-$('accs').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const a=+b.dataset.acc;cur.acc=cur.acc===a?null:a;if(cur.acc!=null)cur.rest=false;applyCur()});
-$('dot').onclick=()=>{cur.dot=!cur.dot;applyCur()};
-$('rest').onclick=()=>{cur.rest=!cur.rest;applyCur()};
+$('accs').addEventListener('click',e=>{const b=e.target.closest('[data-acc]');if(!b)return;const a=+b.dataset.acc;cur.acc=cur.acc===a?null:a;applyCur('acc')});
+$('dot').onclick=()=>{cur.dot=!cur.dot;applyCur('dot')};
+$('rest').onclick=()=>{cur.rest=!cur.rest;applyCur('rest')};
 function tie(){
+  if(msel.length>1){const T=targets().filter(t=>!score.parts[t.p][t.i].rest),on=!T.every(t=>score.parts[t.p][t.i].tie);
+    change(()=>T.forEach(t=>{score.parts[t.p][t.i].tie=on}));sync();return}
   if(sel){const n=score.parts[sel.p][sel.i];if(!n||n.rest){msg='Rests cannot be tied';sel=null;render();return}change(()=>{n.tie=!n.tie});sync();return}
   const arr=score.parts[active],last=arr.at(-1);
   if(!last||last.rest){msg=`Add a note to the ${PARTS[active].name()} part first, then press Tie`;status();return}
@@ -608,6 +691,10 @@ $('tie').onclick=tie;
 function slurAt(arr,i){for(let k=i;k>=0;k--)if(arr[k].sl&&k+arr[k].sl>=i)return k;return null}
 function slur(){
   if(slurPick){slurPick=null;msg='Slur cancelled';sync();status();return}
+  if(msel.length>1){const P=byPart(targets());let made=0;   // one slur per part, from its first to its last selected note
+    change(()=>{for(const p in P){const arr=score.parts[p],a=P[p][0],b=P[p].at(-1);if(b<=a)continue;
+      arr.forEach((n,k)=>{if(n.sl&&k<=b&&k+n.sl>=a)delete n.sl});arr[a].sl=b-a;made++}});
+    msg=made?'Slurred':'Select at least two notes in a part to slur them';sync();status();return}
   const arr=sel&&score.parts[sel.p];
   if(!arr||!arr[sel.i]){msg='Select the first note of the slur, then press Slur';status();return}
   const k=slurAt(arr,sel.i);
@@ -648,7 +735,7 @@ svg.addEventListener('click',e=>{
     slurPick=null;msg='Slur cancelled';sync();status();return;
   }
   if(mode==='pos'){const was=playing;if(was)stop(false);sel=null;setCursorAt(pt(e));sync();render();if(was)play();return}
-  if(h){const[p,i]=h.dataset.k.split('-').map(Number);select(p,i);return}
+  if(h){const[p,i]=h.dataset.k.split('-').map(Number);if(e.ctrlKey||e.metaKey||e.shiftKey||many)pick(p,i,e.shiftKey);else select(p,i);return}
   if(sel){sel=null;sync();render();return}
   const{P,p}=staffAt(pt(e)),pi=P.pi;active=pi;
   let n;
@@ -656,7 +743,10 @@ svg.addEventListener('click',e=>{
   else{const wd=dOf(p,P.v.clef),c=fromView(wd,cur.acc??keyAlt(P.kv,deg(wd)),P.v);n={d:c.d,alt:c.alt,dur:cur.dur,dot:cur.dot,rest:false}}
   if(cur.art&&!n.rest)n.art=cur.art;
   if(arm.dyn)n.dyn=arm.dyn;if(arm.hair)n.hair=arm.hair;arm={dyn:null,hair:null};
-  change(()=>score.parts[pi].push(n));sync();if(!n.rest)blip(n,pi);
+  const arr=score.parts[pi],T=tupArm&&TUPS.find(x=>x[0]===tupArm);
+  const go=T&&pend&&pend.p===pi&&pend.left>0&&arr[pend.start]&&arr[pend.start].tg&&pend.start+arr[pend.start].tg===arr.length;
+  if(T){n.tq=[T[0],T[1]];if(!go){n.tg=1;pend={p:pi,start:arr.length,left:T[0]-1}}}
+  change(()=>{if(go){arr[pend.start].tg++;pend.left--}arr.push(n)});sync();if(!n.rest)blip(n,pi);
 });
 svg.addEventListener('pointermove',e=>{
   const g=$('ghost');if(!g)return;
@@ -667,21 +757,25 @@ svg.addEventListener('pointermove',e=>{
 svg.addEventListener('pointerleave',()=>{const g=$('ghost');if(g)g.setAttribute('cx',-99)});
 
 function move(k){
-  if(!sel)return;const n=score.parts[sel.p][sel.i];if(!n||n.rest)return;
-  const arr=score.parts[sel.p],ch=chain(sel.p,sel.i);
-  change(()=>{const{w,v,kv}=dispAlt(n,sel.p),wd=w.d+k,c=fromView(wd,keyAlt(kv,deg(wd)),v);ch.forEach(j=>{arr[j].d=c.d;arr[j].alt=c.alt})});blip(n,sel.p);
+  const T=targets().filter(t=>!score.parts[t.p][t.i].rest);if(!T.length)return;
+  const done=new Set();
+  change(()=>T.forEach(({p,i})=>{const arr=score.parts[p],ch=chain(p,i);if(done.has(p+'-'+ch[0]))return;done.add(p+'-'+ch[0]);
+    const n=arr[ch[0]],{w,v,kv}=dispAlt(n,p),wd=w.d+k,c=fromView(wd,keyAlt(kv,deg(wd)),v);ch.forEach(j=>{arr[j].d=c.d;arr[j].alt=c.alt})}));
+  if(sel)blip(score.parts[sel.p][sel.i],sel.p);
 }
 function del(){
+  if(msel.length>1){const P=byPart(targets());change(()=>{for(const p in P)P[p].slice().reverse().forEach(i=>delAt(score.parts[p],i))});sel=null;msg='Deleted the selected notes · Undo brings them back';render();return}
   const p=sel?sel.p:active,arr=score.parts[p];if(!arr.length)return;
   const i=sel?sel.i:arr.length-1;
-  change(()=>{arr.forEach((n,k)=>{if(!n.sl)return;if(k===i)delete n.sl;else if(k<i&&k+n.sl>=i){n.sl--;if(n.sl<1)delete n.sl}});arr.splice(i,1)});
+  change(()=>delAt(arr,i));
   if(sel){sel=arr.length?{p,i:Math.min(i,arr.length-1)}:null}render();
 }
+$('many').onclick=()=>{many=!many;msg=many?'Tap notes to add them to the selection, or tap again to remove them':'';sync();status()};
 const setMode=m=>{mode=m;if(m==='pos')sel=null;sync();render()};
 $('mAdd').onclick=()=>setMode('add');$('mPos').onclick=()=>setMode('pos');
 $('rew').onclick=()=>{if(playing)stop(false);cursorT=0;resume=null;render()};
 $('up').onclick=()=>move(1);$('down').onclick=()=>move(-1);$('del').onclick=del;
-$('undo').onclick=()=>{if(!hist.length){msg='Nothing to undo';status();return}const mm=score.mm;score=JSON.parse(hist.pop());score.mm=mm;$('ttl').value=score.title||'';sel=null;save();fillSel();sync();render()};
+$('undo').onclick=()=>{if(!hist.length){msg='Nothing to undo';status();return}const mm=score.mm;score=JSON.parse(hist.pop());pend=null;score.mm=mm;$('ttl').value=score.title||'';sel=null;save();fillSel();sync();render()};
 $('clear').onclick=()=>{stop(false);cursorT=0;change(()=>{score.parts=[[],[],[],[],[]];score.rep={}});resume=null;sel=null;msg='Cleared. Press Undo to bring it back';render()};
 $('ttl').addEventListener('input',save);
 // New: warn first (unless the score is empty), offering Cancel, Save-then-new, or discard
@@ -690,7 +784,7 @@ function newScore(){
   const base=sample(),keep={cnt:score.cnt,low:score.low,view:score.view,show:score.show,on:score.on.slice(),snd:score.snd.slice()};
   $('ttl').value='Untitled score';
   change(()=>{score={...base,...keep,title:'Untitled score',parts:[[],[],[],[],[]]}});
-  cursorT=0;resume=null;sel=null;arm={dyn:null,hair:null};
+  cursorT=0;resume=null;sel=null;arm={dyn:null,hair:null};pend=null;
   fillSel();sync();syncTempo();msg='New score started · press Undo to get the previous one back';render();
 }
 $('newF').onclick=()=>{
@@ -720,8 +814,8 @@ function loadFile(f){
     if(!validScore(s)){msg=`<span class="w">“${f.name.replace(/[<>&]/g,'')}” is not a Brass Score Pad file</span>`;status();return}
     stop(false);
     const base=sample();
-    change(()=>{score={...base,...s,on:Array.isArray(s.on)&&s.on.length===5?s.on:base.on,parts:s.parts.map(a=>a.map(n=>({d:n.d,alt:n.alt,dur:n.dur,dot:!!n.dot,rest:!!n.rest,tie:!!n.tie,...(Number.isInteger(n.sl)&&n.sl>0?{sl:n.sl}:{}),...(okArt(n.art)&&!n.rest?{art:n.art}:{}),...(DYN.includes(n.dyn)?{dyn:n.dyn}:{}),...(n.hair==='<'||n.hair==='>'?{hair:n.hair}:{})})))}});
-    score.mm=okMM(s.mm);score.rep=okRep(s.rep);score.snd=okSnd(s.snd);cursorT=0;resume=null;
+    change(()=>{score={...base,...s,on:Array.isArray(s.on)&&s.on.length===5?s.on:base.on,parts:s.parts.map(a=>a.map(n=>({d:n.d,alt:n.alt,dur:n.dur,dot:!!n.dot,rest:!!n.rest,tie:!!n.tie,...(Number.isInteger(n.sl)&&n.sl>0?{sl:n.sl}:{}),...(okTq(n.tq)?{tq:n.tq}:{}),...(Number.isInteger(n.tg)&&n.tg>0?{tg:n.tg}:{}),...(okArt(n.art)&&!n.rest?{art:n.art}:{}),...(DYN.includes(n.dyn)?{dyn:n.dyn}:{}),...(n.hair==='<'||n.hair==='>'?{hair:n.hair}:{})})))}});
+    score.mm=okMM(s.mm);score.rep=okRep(s.rep);score.snd=okSnd(s.snd);pend=null;cursorT=0;resume=null;
     if(!KEYS.some(k=>k[0]===score.key))score.key=0;if(!TIMES.includes(score.time))score.time='4/4';
     sel=null;$('ttl').value=score.title||'';save();fillSel();sync();syncTempo();loadUsed();
     msg=`Loaded <b>${(score.title||f.name).replace(/[<>&]/g,'')}</b> · press Undo to go back`;render();
@@ -996,7 +1090,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='r')$('rest').click();
   else if(e.key==='t')tie();
   else if(e.key==='s')slur();
-  else if('123456'.includes(e.key)&&e.key.length===1){cur.dur=DURS[+e.key-1][0];applyCur()}
+  else if('123456'.includes(e.key)&&e.key.length===1){cur.dur=DURS[+e.key-1][0];applyCur('dur')}
   else if(e.key==='m')$('metro').click();
   else if(e.key==='i')setMode(mode==='add'?'pos':'add');
   else if(e.key==='Home')$('rew').click();

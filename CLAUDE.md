@@ -12,7 +12,8 @@ A browser app for writing and playing back short five-part brass band scores. Yo
 - **Note entry**: tap a stave to add a note to the end of that part. Tap a note to select it, then change its:
   - length, from semibreve to demisemiquaver (dotted or not, or a rest)
   - pitch (↑ ↓) and accidental
-  - tie, slur (select the first note, press Slur, tap the last), articulation (accent, staccato, both), dynamic (*pp*–*ff*, *mfp*, *fp*, *ffp*) and hairpin
+  - tie, slur (select the first note, press Slur, tap the last), tuplet (duplet, triplet, quintuplet, sextuplet, septuplet), articulation (accent, staccato, both), dynamic (*pp*–*ff*, *mfp*, *fp*, *ffp*) and hairpin
+- **Selecting several notes**: Ctrl-click (⌘-click on a Mac), Shift-click for a run in one part, or the **Select several** button on touch screens. Length, dot, rest, accidental, articulation, dynamic, hairpin, ↑ ↓, Tie, Slur, Tuplet and Delete then apply to all the selected notes.
 - **Views**:
   - Concert pitch, or transposed parts.
   - Full score, or a single part.
@@ -82,9 +83,13 @@ Within `index.html`:
    - **UI state and controls**:
      - `cur` holds the palette settings for the next note.
      - `sel` is the selected note, and `arm` holds one-shot dynamic or hairpin choices.
+     - `msel` holds the keys (`'part-index'`) of a multi-selection, with `sel` as its latest note. `pick()` adds to it (Ctrl/⌘, Shift for a run, or the `many` "Select several" mode).
+     - **Every edit to selected notes goes through `targets()`**, which returns the multi-selection or the single selected note. `byPart()` groups them by part.
+     - `applyCur(f)` applies one palette field (`'dur'`, `'dot'`, `'rest'`, `'acc'` or `'art'`) to every target. It never copies the other fields from the latest note.
+     - `tupArm` and `pend` handle entering tuplets with nothing selected: the next notes added to a part are grouped `n` at a time.
      - `mode` is `'add'` or `'pos'`, and `cursorT` is the play line's written beat.
      - `sync()` updates the controls from that state.
-     - `applyCur()` and `setMark()` apply choices to the selected note.
+     - `setMark()` applies a dynamic to every target, and a hairpin to each part's first target.
      - Pointer handlers use `pt()`, `staffAt()` and `setCursorAt()` to work out what was clicked.
    - **Audio**:
      - `perfRuns()` turns repeat marks into the playing order: runs of written bars, with mappings `w2p` and `p2w`.
@@ -112,13 +117,18 @@ Within `index.html`:
   parts: [ /* 5 arrays of notes, top part first */ ] }
 ```
 
-Each note is `{ d, alt, dur, dot, rest, tie?, sl?, art?, dyn?, hair? }`:
+Each note is `{ d, alt, dur, dot, rest, tie?, sl?, tq?, tg?, art?, dyn?, hair? }`:
 
 - **`d`**: the **concert** diatonic step, where `0` is middle C (C4), `1` is D4, `-7` is C3 and so on.
 - **`alt`**: the **concert** alteration in semitones, from −2 to +2. It is stored in full, not relative to the key signature.
-- **`dur`**: the length in crotchets (4, 2, 1, .5, .25, .125). `dot` makes it 1.5 times as long. `beats(n)` gives the actual length.
+- **`dur`**: the written length in crotchets (4, 2, 1, .5, .25, .125). `dot` makes it 1.5 times as long. **Always use `beats(n)` for the actual length**, because it also applies the tuplet ratio.
 - **`tie`**: ties the note to the next note in the same part. It only takes effect when the next note is the same pitch (`tied()`).
 - **`sl`**: on the first note of a slur, the number of following notes it covers. Slurs never overlap, and `del()` shortens or removes them when notes are deleted. `slurAt()` finds the slur covering a note.
+- **`tq`**: on every note of a tuplet, `[n, m]` meaning n notes in the time of m. The kinds are listed in `TUPS`: 2:3, 3:2, 5:4, 6:4 and 7:4.
+- **`tg`**: on the first note of a tuplet group, how many notes the group covers.
+  - Groups never overlap. `tupAt()` finds a note's group; `makeTup()` and `clearTup()` create and remove groups.
+  - **Delete notes through `delAt()`**, which shortens any slur or tuplet group the note belonged to.
+  - A tuplet number is drawn on the stem side, with a bracket unless the group is exactly one beamed group.
 - **`art`**: `'acc'`, `'stac'` or `'acc-stac'`. **`dyn`** is one of `DYN`. **`hair`** is `'<'` or `'>'`, running to the next dynamic marking.
 
 There are no bar objects: bars are worked out from the running beat total and `barLen()`. Saved files are `{ app: 'brass-score-pad', version: 1, score }`. Whenever you add a field:
@@ -177,6 +187,7 @@ Every change has to work with touch on a phone (about 360–430 px wide) and a t
   - Don't introduce fixed widths or horizontal scrolling. Keep dropdown option text short, because a `<select>` is as wide as its longest option.
 - **Hit-testing** must convert pointer coordinates through `pt()`, which scales from screen pixels to SVG units. The SVG is scaled by `viewBox`, so raw `clientX`/`clientY` are wrong on small screens.
 - **Keyboard shortcuts are extras.** Every action must also be reachable by a visible control.
+  - Mouse modifiers: Ctrl/⌘-click adds a note to the selection, and Shift-click selects a run. Touch users use the "Select several" button instead.
   - Shortcuts: Space (play/stop), `1`–`6` (note length), `D` (dot), `R` (rest), `T` (tie), `S` (slur), `M` (metronome), `I` (switch click mode), ↑ ↓, Backspace/Delete, Esc, Home, and Ctrl/⌘ with Z, S or O.
   - Shortcuts are ignored while focus is in an input or select.
 - **Other expectations**: honour `prefers-reduced-motion`, keep light and dark themes working, and keep `:focus-visible` outlines.
