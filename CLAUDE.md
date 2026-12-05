@@ -179,7 +179,7 @@ Each note is `{ d, alt, dur, dot, rest, tie?, sl?, tq?, tg?, art?, dyn?, hair?, 
 
 Loading a file must put the file's title into the title box *before* calling `change()`, because `save()` copies the box into the score.
 
-There are no bar objects: bars are worked out from the running beat total and `barLen()`. Saved files are `{ app: 'brass-score-pad', version: 1, score }`. Whenever you add a field:
+There are no bar objects: bars are worked out from the running beat total and each bar's length (`barLenAt()`). Saved files are `{ app: 'brass-score-pad', version: 1, score }`. Whenever you add a field:
 
 - validate it in `loadFile()` and, where needed, at the `localStorage` load;
 - give it a default in `sample()`, so older files and autosaves still open.
