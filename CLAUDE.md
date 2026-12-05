@@ -7,7 +7,7 @@ A browser app for writing and playing back short five-part brass band scores. Yo
 - **Five parts**, top to bottom:
   - Cornet 1 and Cornet 2 (or Trumpet 1 and 2)
   - Tenor horn
-  - Euphonium (or Baritone)
+  - Euphonium (or Baritone, or Trombone)
   - E♭ tuba
 - **Note entry**: tap a stave to add a note to the end of that part. Tap a note to select it, then change its:
   - length, from semibreve to demisemiquaver (dotted or not, or a rest)
@@ -133,7 +133,7 @@ Within `index.html`:
   mm: { unit /* beat note in crotchets: 2, 3, 1, 1.5, .5 */, bpm /* 20–240 */ },
   rep: { [barIndex]: { s?:1 /* start repeat */, e?:1 /* end repeat */, v?:1|2 /* time bar */ } },
   snd: ['synth'|'trumpet'|'muted_trumpet'|'french_horn'|'trombone'|'tuba'|'brass_section', … ×5] /* per-part sound */,
-  cnt: 'Cornet'|'Trumpet', low: 'Euphonium'|'Baritone', view: 'concert'|'transposed',
+  cnt: 'Cornet'|'Trumpet', low: 'Euphonium'|'Baritone'|'Trombone' /* checked by okInst() */, view: 'concert'|'transposed',
   show: 'all'|'0'..'4', on: [1,1,1,1,1] /* mixer */,
   parts: [ /* 5 arrays of notes, top part first */ ] }
 ```
@@ -187,11 +187,12 @@ Brass band parts are written in **treble clef for every instrument**, including 
 |---|---|---|---|
 | Cornet (or Trumpet) 1 and 2 | B♭ | major 2nd | 1 / 2 / +2 |
 | Tenor horn | E♭ | major 6th | 5 / 9 / +3 |
-| Euphonium (or Baritone) | B♭ (treble clef) | major 9th | 8 / 14 / +2 |
+| Euphonium, Baritone or Trombone | B♭ (treble clef) | major 9th | 8 / 14 / +2 |
 | E♭ tuba | E♭ (treble clef) | octave + major 6th | 12 / 21 / +3 |
 
 - **Transposed view**: every part is in treble clef with its transposed key signature (`view()` returns clef `'t'`).
-- **Concert view**: only there do euphonium/baritone and tuba use bass clef (`cclef: 'b'`), like a conductor's concert-pitch score.
+- **Trombone**: the brass band tenor trombone reads B♭ treble clef, so it shares the euphonium's transposition. Its synth sound (`SOUNDS.trom`) is brighter and more direct; `PARTS[3].snd` is a getter that follows `score.low`.
+- **Concert view**: only there do euphonium/baritone/trombone and tuba use bass clef (`cclef: 'b'`), like a conductor's concert-pitch score.
 
 Keep these intervals and the treble-clef rule when adding instruments or views. If you add a bass-clef option for euphonium or tuba parts, it must be an explicit choice, not the default.
 
