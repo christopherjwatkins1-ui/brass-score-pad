@@ -44,6 +44,7 @@ select.b{appearance:auto;padding-right:8px}
 .durl{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding-left:8px}
 .durl svg{width:20px;height:40px;overflow:visible}
 .durl select.b{border:0;background:none;font-weight:500}
+.aico{fill:currentColor}.aico .st{stroke:currentColor;fill:none}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .dyi{font:italic 700 19px/1 "Times New Roman",Georgia,serif;letter-spacing:-.5px;min-width:22px;text-align:center}
 .dyi:empty::before{content:"–";font-style:normal;font-weight:400;color:var(--mute)}
@@ -93,6 +94,10 @@ select.b{appearance:auto;padding-right:8px}
 .ts{fill:var(--ink);font:700 22px "Barlow Condensed",sans-serif}
 .lab{fill:var(--mute);font:600 13px Barlow,sans-serif}
 .lab.on{fill:var(--brass)}
+.mute{cursor:pointer}.mute rect{fill:transparent}.mute:hover rect{fill:var(--bg)}
+.mute .spk{fill:var(--ink)}.mute .spw{fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round}
+.mute.off .spk{fill:var(--warn)}.mute.off .spw{stroke:var(--warn)}.mute.off .lab{fill:var(--warn);text-decoration:line-through}
+.n.off{opacity:.4}
 .ks{fill:var(--ink);font:20px "DejaVu Sans","Segoe UI Symbol",serif}
 .bl{stroke:var(--ink);stroke-width:1.2}.bl.over{stroke:var(--warn);stroke-width:2.5}
 .brk{stroke:var(--ink);stroke-width:3}
@@ -144,6 +149,49 @@ dialog p{margin:0 0 16px}
 .note a{color:inherit}
 @media(max-width:600px){.sep{display:none}.tempo input[type=range]{width:110px}.b{padding:4px 10px}}
 </style>
+<style>
+.keys{margin:10px 0 0 auto;max-width:560px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.keys>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;font-weight:600}
+.keys>summary::-webkit-details-marker{display:none}
+.keys>summary::after{content:"Show";font-weight:500;font-size:14px;color:var(--mute)}
+.keys[open]>summary::after{content:"Hide"}
+.keys>summary:focus-visible{outline-offset:-3px;border-radius:12px}
+.keys .kb{padding:2px 14px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 22px}
+.keys h3{font:700 15px Barlow,sans-serif;margin:8px 0 2px;color:var(--brass)}
+.keys dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px;align-items:baseline}
+.keys dt{white-space:nowrap}.keys dd{margin:0;color:var(--mute)}
+kbd{font:600 13px/1 Barlow,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 6px;background:var(--bg);color:var(--ink)}
+</style>
+<details class="keys" id="keys">
+  <summary>Keyboard shortcuts</summary>
+  <div class="kb">
+    <div><h3>Playback</h3><dl>
+      <dt><kbd>Space</kbd></dt><dd>Play or stop</dd>
+      <dt><kbd>Home</kbd></dt><dd>Play line back to the start</dd>
+      <dt><kbd>M</kbd></dt><dd>Metronome on or off</dd>
+      <dt><kbd>I</kbd></dt><dd>Clicking adds notes, or sets the play start</dd>
+    </dl></div>
+    <div><h3>Entering notes</h3><dl>
+      <dt><kbd>1</kbd>–<kbd>6</kbd></dt><dd>Semibreve to demisemiquaver</dd>
+      <dt><kbd>D</kbd></dt><dd>Dotted</dd>
+      <dt><kbd>R</kbd></dt><dd>Rest</dd>
+      <dt><kbd>T</kbd></dt><dd>Tie</dd>
+      <dt><kbd>S</kbd></dt><dd>Slur (then tap the last note)</dd>
+    </dl></div>
+    <div><h3>Selecting and editing</h3><dl>
+      <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + click</dt><dd>Add a note to the selection</dd>
+      <dt><kbd>Shift</kbd> + click</dt><dd>Select a run of notes</dd>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move selected notes up or down</dd>
+      <dt><kbd>Delete</kbd></dt><dd>Delete selected notes, or the last note</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Clear the selection, or cancel a slur</dd>
+    </dl></div>
+    <div><h3>Score</h3><dl>
+      <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd></dt><dd>Undo</dd>
+      <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>S</kbd></dt><dd>Save to a file</dd>
+      <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>O</kbd></dt><dd>Load a file</dd>
+    </dl></div>
+  </div>
+</details>
 <div class="bar trans">
   <button class="b play" id="play" title="Play / stop (Space)">▶ Play</button>
   <button class="b" id="rew" title="Move the play line back to the start (Home)">⏮ Start</button>
@@ -206,19 +254,27 @@ dialog p{margin:0 0 16px}
     <button class="b warn" id="newGo">Start new without saving</button>
   </div>
 </dialog>
-<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" (or press I to switch back and forth) and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To select several notes, Ctrl-click (⌘-click on a Mac) each one, Shift-click to select a run, or turn on "Select several" and tap them; length, dot, rest, accidental, articulation, dynamic, ↑ ↓, Tie, Slur, Tuplet and Delete then apply to them all. For tuplets, select the notes and choose from the Tuplet list (duplet, triplet, quintuplet, sextuplet, septuplet); with one note selected the tuplet starts there, and with nothing selected the notes you add next form tuplets until you choose "No tuplet". To slur notes, select the first one, press Slur, then tap the last one; press Slur on a slurred note to remove it. Slurred notes play smoothly joined. Quavers and shorter notes are beamed automatically by the beat (in dotted-crotchet groups in 6/8). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Set the metronome mark beside the Play button: pick the beat note (for example a dotted crotchet for 6/8) and the beats per minute; it is shown at the top of the score, the metronome clicks on that note value, and you can change the tempo while the music plays. Articulations (accent, staccato) are chosen like note length: they apply to the selected note and to the notes you add next. For repeats, select a note in a bar (or put the play line there) and use the Repeats list to add a start or end repeat, or make it a 1st or 2nd time bar; mark several bars in a row to stretch a time bar over them. Playback follows the repeats. Turn parts off under "Playing" to play along with the others. Under "Sounds" at the bottom you can choose a recorded instrument for each part, or keep the built-in synth. Your work is kept in this browser automatically; press New to start an empty score (you will be asked first, and can save before you do), Save to download it as a file, and Load to open a saved file later or on another device.</p>
+<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" (or press I to switch back and forth) and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium and baritone; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To select several notes, Ctrl-click (⌘-click on a Mac) each one, Shift-click to select a run, or turn on "Select several" and tap them; length, dot, rest, accidental, articulation, dynamic, ↑ ↓, Tie, Slur, Tuplet and Delete then apply to them all. For tuplets, select the notes and choose from the Tuplet list (duplet, triplet, quintuplet, sextuplet, septuplet); with one note selected the tuplet starts there, and with nothing selected the notes you add next form tuplets until you choose "No tuplet". To slur notes, select the first one, press Slur, then tap the last one; press Slur on a slurred note to remove it. Slurred notes play smoothly joined. Quavers and shorter notes are beamed automatically by the beat (in dotted-crotchet groups in 6/8). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Set the metronome mark beside the Play button: pick the beat note (for example a dotted crotchet for 6/8) and the beats per minute; it is shown at the top of the score, the metronome clicks on that note value, and you can change the tempo while the music plays. Articulations (accent, staccato) are chosen like note length: they apply to the selected note and to the notes you add next. For repeats, select a note in a bar (or put the play line there) and use the Repeats list to add a start or end repeat, or make it a 1st or 2nd time bar; mark several bars in a row to stretch a time bar over them. Playback follows the repeats. Tap the speaker beside a part (or its button under "Playing") to mute or unmute it, even while the music plays, to play along with the others. Under "Sounds" at the bottom you can choose a recorded instrument for each part, or keep the built-in synth. Your work is kept in this browser automatically; press New to start an empty score (you will be asked first, and can save before you do), Save to download it as a file, and Load to open a saved file later or on another device.</p>
 <p class="note">Recorded brass sounds: the Fluid (R3) General MIDI SoundFont by Frank Wen, as converted for the web by Benjamin Gleitzman in <a href="https://github.com/gleitz/midi-js-soundfonts">MIDI.js Soundfonts</a>, released under the <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0</a> licence.</p>
 </main>
 
 <script>
 {
-const S=10,GAP=100,PADT=48,LABW=40,MMH=26;
+const S=10,GAP=100,PADT=48,LABW=50,MMH=26;
 const STEPS=[0,2,4,5,7,9,11],LET='CDEFGAB';
 const DURS=[[4,'Semibreve'],[2,'Minim'],[1,'Crotchet'],[.5,'Quaver'],[.25,'Semiquaver'],[.125,'Demisemiquaver']];
 const DYN=['pp','p','mp','mf','f','ff','mfp','fp','ffp'],DV=[.035,.06,.095,.14,.2,.28];
 const DLV={pp:0,p:1,mp:2,mf:3,f:4,ff:5},FPA={mfp:3,fp:4,ffp:5};
 const dSus=d=>DV[d in FPA?1:DLV[d]],dAtk=d=>DV[d in FPA?FPA[d]:DLV[d]];   // level held after the marking / level of its attack
-const ARTS=[['acc','Accent (>)'],['stac','Staccato (.)'],['acc-stac','Accent and staccato']];
+const ARTS=[['acc','Accent (>)'],['marc','Marcato (^)'],['ten','Tenuto (–)'],['stac','Staccato (.)'],['acc-stac','Accent and staccato'],['ten-stac','Tenuto and staccato']];
+// articulation marks, stacked out from the notehead: staccato dot nearest, then tenuto, then accent or marcato
+function artMarks(a,x,y,d){let s='',yy=y;
+  if(a.includes('stac')){s+=`<circle cx="${x}" cy="${yy}" r="2.1"/>`;yy+=d*8}
+  if(a.includes('ten')){s+=`<path class="st" d="M${x-6} ${yy}H${x+6}" stroke-width="1.8"/>`;yy+=d*8}
+  if(a.includes('acc'))s+=`<path class="st" d="M${x-6} ${yy-4}L${x+6} ${yy}L${x-6} ${yy+4}" stroke-width="1.5"/>`;
+  if(a.includes('marc'))s+=`<path d="M${x-5} ${yy+4}L${x} ${yy-5}L${x+5} ${yy+4}L${x+2.6} ${yy+4}L${x} ${yy-.6}L${x-2.6} ${yy+4}z"/>`;
+  return s}
+const artN=a=>a?a.split('-').length:0;
 const okArt=a=>ARTS.some(x=>x[0]===a);
 const TUPS=[[2,3,'Duplet'],[3,2,'Triplet'],[5,4,'Quintuplet'],[6,4,'Sextuplet'],[7,4,'Septuplet']];
 const okTq=t=>Array.isArray(t)&&TUPS.some(x=>x[0]===t[0]&&x[1]===t[1]);
@@ -330,9 +386,7 @@ function glyph(n,x,top,p,acc,bm){
     for(let j=0;j<k;j++){const fy=up?ey+j*8:ey-j*8;s+=up?`<path d="M${sx} ${fy}c1 8 11 10 8 22c0-9-5-12-8-14z"/>`:`<path d="M${sx} ${fy}c1-8 11-10 8-22c0 9-5 12-8 14z"/>`}
   }
   if(n.dot)s+=`<circle cx="${x+10}" cy="${p%2===0?y-S/2:y}" r="1.8"/>`;
-  if(n.art){const d=(bm?bm.up:p<6)?1:-1;let yy=y+d*11;   // on the side away from the stem
-    if(n.art.includes('stac')){s+=`<circle cx="${x}" cy="${yy}" r="2.1"/>`;yy+=d*9}
-    if(n.art.includes('acc'))s+=`<path class="st" d="M${x-6} ${yy-4}L${x+6} ${yy}L${x-6} ${yy+4}" stroke-width="1.5"/>`}
+  if(n.art){const d=(bm?bm.up:p<6)?1:-1;s+=artMarks(n.art,x,y+d*11,d)}   // on the side away from the stem
   return s+`<rect class="hit" x="${x-11}" y="${y-14}" width="22" height="28"/>`;
 }
 // beam groups in one bar of one part: by beat (a dotted crotchet in 6/8); rests and crotchets or longer break a group;
@@ -426,7 +480,10 @@ function render(){
     PB.forEach((P,si)=>{
       const top=sy+si*GAP,c=P.v.clef;
       for(let p=2;p<=10;p+=2)s+=`<line class="stf" x1="${LABW}" x2="${W-4}" y1="${yOf(p,top)}" y2="${yOf(p,top)}"/>`;
-      s+=`<text class="lab${P.pi===active?' on':''}" x="2" y="${top+2*S+5}">${PARTS[P.pi].short()}</text>`;
+      {const on=!!score.on[P.pi],sy2=top+28;   // part name, and a speaker that mutes or unmutes the part (also while playing)
+       s+=`<g class="mute${on?'':' off'}" data-mute="${P.pi}" role="button" aria-label="${on?'Mute':'Unmute'} ${PARTS[P.pi].name()}"><rect x="0" y="${top-2}" width="${LABW-4}" height="44" rx="6"/>`+
+         `<text class="lab${P.pi===active?' on':''}" x="4" y="${top+15}">${PARTS[P.pi].short()}</text>`+
+         `<path class="spk" d="M6 ${sy2-3}h4l5-4v14l-5-4h-4z"/>`+(on?`<path class="spw" d="M18 ${sy2-3}q3 3 0 6M21 ${sy2-6}q6 6 0 12"/>`:`<path class="spw" d="M18 ${sy2-4}l7 8M25 ${sy2-4}l-7 8"/>`)+`</g>`}
       s+=clef(c,LABW+16,top)+keysig(P.kv,c,LABW+34,top);
       if(li===0){const tx=LABW+36+maxK*8+12;s+=`<text class="ts" x="${tx}" y="${yOf(8,top)+8}" text-anchor="middle">${tn}</text><text class="ts" x="${tx}" y="${yOf(4,top)+8}" text-anchor="middle">${td}</text>`}
     });
@@ -443,9 +500,9 @@ function render(){
         if(bar)bar.items.forEach(it=>{const key=P.pi+'-'+it.i,isSel=isSelK(P.pi,it.i),nx=xOf(it),bm=BM.st[it.i];
           if(!it.n.rest){const y=yOf(it.p,top),up=bm?bm.up:it.p<6,stem=it.n.dur<4,ey=bm?bm.ey:up?y-34-Math.max(0,nflags(it.n.dur)-1)*7:y+34;
             np[key]={x:nx,y,li,top,down:up,up,hi:Math.min(y-5,stem&&up?ey:y),lo:Math.max(y+5,stem&&!up?ey:y)}}
-          const a=np[key];ap[key]={x:nx,li,top,lo:it.n.rest?0:Math.max(a.lo,a.y+(it.n.art&&a.up?(it.n.art==='acc-stac'?22:14):0))};
+          const a=np[key];ap[key]={x:nx,li,top,lo:it.n.rest?0:Math.max(a.lo,a.y+(it.n.art&&a.up?6+artN(it.n.art)*8:0))};
           tx[key]=a?{x:nx,li,hi:a.hi,lo:a.lo,up:a.up,g:bm&&bm.g}:{x:nx,li,hi:top+8,lo:top+32,up:null,g:null};if(bm)gN[bm.g]=(gN[bm.g]||0)+1;
-          s+=`<g class="n${isSel?' sel':''}" data-k="${key}">${glyph(it.n,nx,top,it.p,it.acc,bm)}</g>`});
+          s+=`<g class="n${isSel?' sel':''}${score.on[P.pi]?'':' off'}" data-k="${key}">${glyph(it.n,nx,top,it.p,it.acc,bm)}</g>`});
         const bx=x+B[k].w-3,isOver=bar&&bar.over;
         if(isOver)over.push(PARTS[P.pi].short()+' bar '+(k+1));
         const R=RP(k),Rn=RP(k+1),Rp=RP(k-1),nextHere=ks.includes(k+1),prevHere=ks.includes(k-1),yt=yOf(10,top),yb=yOf(2,top);
@@ -579,7 +636,7 @@ function sync(){
   $('many').setAttribute('aria-pressed',many);
   $('art').value=cur.art||'';
   $('artIco').innerHTML=!cur.art?`<path d="M-5 0H5" stroke="currentColor" stroke-width="1.4" opacity=".5"/>`:
-    (cur.art.includes('acc')?`<path d="M-6 ${cur.art==='acc'?-4:-9}L6 ${cur.art==='acc'?0:-5}L-6 ${cur.art==='acc'?4:-1}" fill="none" stroke="currentColor" stroke-width="1.6"/>`:'')+(cur.art.includes('stac')?`<circle cx="0" cy="${cur.art==='stac'?0:6}" r="2.4" fill="currentColor"/>`:'');
+    `<g class="aico">${artMarks(cur.art,0,artN(cur.art)>1?4:0,-1)}</g>`;
   $('dyn').value=dv;$('dynIco').textContent=dv;$('hair').value=hv;
   $('hairIco').innerHTML=hv?`<path d="${hv==='<'?'M25 1L1 7L25 13':'M1 1L25 7L1 13'}" fill="none" stroke="currentColor" stroke-width="1.6"/>`:`<path d="M6 7H20" stroke="currentColor" stroke-width="1.4" opacity=".5"/>`;
   $('mAdd').setAttribute('aria-pressed',mode==='add');$('mPos').setAttribute('aria-pressed',mode==='pos');$('metro').setAttribute('aria-pressed',metroOn);
@@ -633,7 +690,7 @@ $('dur').innerHTML=DURS.map(([d,nm],i)=>`<option value="${d}">${nm} (${i+1})</op
 const DYN_NAMES={pp:'pianissimo',p:'piano',mp:'mezzo piano',mf:'mezzo forte',f:'forte',ff:'fortissimo',mfp:'mezzo forte-piano',fp:'forte-piano',ffp:'fortissimo-piano'};
 $('dyn').innerHTML='<option value="">No dynamic</option>'+DYN.map(d=>`<option value="${d}">${d} · ${DYN_NAMES[d]}</option>`).join('');
 $('art').innerHTML='<option value="">No articulation</option>'+ARTS.map(([a,nm])=>`<option value="${a}">${nm}</option>`).join('');
-$('art').onchange=e=>{cur.art=e.target.value;if(!targets().length){const nm=cur.art&&ARTS.find(a=>a[0]===cur.art)[1].replace(/ \(.*/,'').toLowerCase();msg=cur.art?`Notes you add will have ${nm==='accent'?'an accent':nm==='staccato'?'a staccato':'an accent and staccato'} until you change this`:''}applyCur('art')};
+$('art').onchange=e=>{cur.art=e.target.value;if(!targets().length){const nm=cur.art&&ARTS.find(a=>a[0]===cur.art)[1].replace(/ \(.*/,'').toLowerCase();msg=cur.art?`Notes you add will be marked ${nm} until you change this`:''}applyCur('art')};
 $('hair').innerHTML='<option value="">No hairpin</option>'+HAIRS.map(([h,nm])=>`<option value="${h}">${nm} ${h==='<'?'(cresc.)':'(dim.)'}</option>`).join('');
 $('accs').innerHTML=ACCS.map(([a,g,nm])=>`<button class="b" data-acc="${a}" title="${nm}" aria-label="${nm}"><span class="acc">${g}</span></button>`).join('');
 $('key').innerHTML=KEYS.map(([k,nm])=>`<option value="${k}">${nm}</option>`).join('');
@@ -710,7 +767,12 @@ $('time').onchange=e=>change(()=>{score.time=e.target.value});
 $('show').onchange=e=>{score.show=e.target.value;sel=null;save();render()};
 $('cnt').onchange=e=>{score.cnt=e.target.value;save();fillShow();sync();render()};
 $('low').onchange=e=>{score.low=e.target.value;save();fillShow();sync();render()};
-$('mix').addEventListener('click',e=>{const b=e.target.closest('[data-mix]');if(!b)return;const i=+b.dataset.mix;score.on[i]=score.on[i]?0:1;save();sync()});
+function toggleMute(i){
+  score.on[i]=score.on[i]?0:1;save();
+  if(partG&&ac)partG[i].gain.setTargetAtTime(score.on[i]?1:0,ac.currentTime,.015);   // takes effect at once, even mid-note
+  sync();render();
+}
+$('mix').addEventListener('click',e=>{const b=e.target.closest('[data-mix]');if(b)toggleMute(+b.dataset.mix)});
 
 function pt(e){const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)*L.W/r.width,y:(e.clientY-r.top)*L.W/r.width}}
 function staffAt(q){
@@ -725,6 +787,7 @@ function setCursorAt(q){
   cursorT=best.T;resume=null;drawCursor(cursorT);
 }
 svg.addEventListener('click',e=>{
+  const mu=e.target.closest('[data-mute]');if(mu){toggleMute(+mu.dataset.mute);return}
   if(e.target.closest('#mmk')){$('bpm').focus();$('bpm').select();return}
   const h=e.target.closest('[data-k]');
   if(slurPick){
@@ -750,7 +813,7 @@ svg.addEventListener('click',e=>{
 });
 svg.addEventListener('pointermove',e=>{
   const g=$('ghost');if(!g)return;
-  if(e.pointerType!=='mouse'||mode!=='add'||e.target.closest('[data-k]')||sel||cur.rest){g.setAttribute('cx',-99);return}
+  if(e.pointerType!=='mouse'||mode!=='add'||e.target.closest('[data-k],[data-mute]')||sel||cur.rest){g.setAttribute('cx',-99);return}
   const q=pt(e),{top,p}=staffAt(q),y=yOf(p,top);
   g.setAttribute('cx',q.x);g.setAttribute('cy',y);g.setAttribute('transform',`rotate(-20 ${q.x} ${y})`);
 });
@@ -814,6 +877,7 @@ function loadFile(f){
     if(!validScore(s)){msg=`<span class="w">“${f.name.replace(/[<>&]/g,'')}” is not a Brass Score Pad file</span>`;status();return}
     stop(false);
     const base=sample();
+    $('ttl').value=typeof s.title==='string'?s.title:'';   // before change(), whose save() copies the title box into the score
     change(()=>{score={...base,...s,on:Array.isArray(s.on)&&s.on.length===5?s.on:base.on,parts:s.parts.map(a=>a.map(n=>({d:n.d,alt:n.alt,dur:n.dur,dot:!!n.dot,rest:!!n.rest,tie:!!n.tie,...(Number.isInteger(n.sl)&&n.sl>0?{sl:n.sl}:{}),...(okTq(n.tq)?{tq:n.tq}:{}),...(Number.isInteger(n.tg)&&n.tg>0?{tg:n.tg}:{}),...(okArt(n.art)&&!n.rest?{art:n.art}:{}),...(DYN.includes(n.dyn)?{dyn:n.dyn}:{}),...(n.hair==='<'||n.hair==='>'?{hair:n.hair}:{})})))}});
     score.mm=okMM(s.mm);score.rep=okRep(s.rep);score.snd=okSnd(s.snd);pend=null;cursorT=0;resume=null;
     if(!KEYS.some(k=>k[0]===score.key))score.key=0;if(!TIMES.includes(score.time))score.time='4/4';
@@ -827,7 +891,7 @@ $('saveF').onclick=saveFile;
 $('loadF').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''};
 
-let ac=null,master=null,metG=null,playing=false,sched=[],lit=new Set(),startB=0,startW=0,totalB=0,totalP=0,runs=[],resume=null,
+let ac=null,master=null,metG=null,partG=null,playing=false,sched=[],lit=new Set(),startB=0,startW=0,totalB=0,totalP=0,runs=[],resume=null,
     anchorT=0,anchorB=0,spb=.75,evs=[],ei=0,fired=[],pumpT=null;
 // the bars in the order they are played, following repeats and 1st/2nd time bars,
 // as runs of consecutive written bars with their place in the performance
@@ -858,7 +922,8 @@ const ctx=()=>ac||(ac=new (window.AudioContext||window.webkitAudioContext)());
 function audio(){
   ctx();
   if(ac.state==='suspended')ac.resume();
-  if(!master){const c=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.55;master.connect(c);c.connect(ac.destination);metG=ac.createGain();metG.connect(master)}
+  if(!master){const c=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=.55;master.connect(c);c.connect(ac.destination);metG=ac.createGain();metG.connect(master);
+    partG=[0,1,2,3,4].map(i=>{const g=ac.createGain();g.gain.value=score.on[i]?1:0;g.connect(master);return g})}
 }
 function click(t,acc){
   const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=acc?1760:1180;
@@ -900,7 +965,7 @@ function loadSound(name){
 const loadUsed=()=>[...new Set(score.snd)].forEach(loadSound);
 const bankFor=pi=>BANK[score.snd[pi]]||null;
 // play a recorded note: nearest recorded pitch, shifted if needed; loops the steady middle for long notes
-function sampleVoice(t,m,len,vol,bank,vol2=vol,peak=vol){
+function sampleVoice(t,m,len,vol,bank,vol2=vol,peak=vol,out=master){
   let k=null;for(const x in bank)if(k===null||Math.abs(x-m)<Math.abs(k-m))k=+x;
   const buf=bank[k],src=ac.createBufferSource(),lp=ac.createBiquadFilter(),g=ac.createGain(),K=1.2;
   src.buffer=buf;src.playbackRate.value=2**((m-k)/12);
@@ -909,7 +974,7 @@ function sampleVoice(t,m,len,vol,bank,vol2=vol,peak=vol){
   lp.type='lowpass';lp.frequency.value=Math.min(16000,1800+peak*40000);   // softer is darker, as with real brass
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak*K,t+.012);g.gain.linearRampToValueAtTime(vol*K*.9,Math.min(t+.15,end));
   g.gain.linearRampToValueAtTime(sus,end);g.gain.setTargetAtTime(0,end,.05);
-  src.connect(lp);lp.connect(g);g.connect(master);src.start(t);src.stop(end+.4);
+  src.connect(lp);lp.connect(g);g.connect(out);src.start(t);src.stop(end+.4);
   return{g,os:[src],src,t,sus};
 }
 // volume at any beat of a part, following dynamics and hairpins (default mf)
@@ -928,7 +993,7 @@ function dynCurve(arr){
   });
   return x=>{for(const[a,c,v0,v1]of seg)if(x<c-1e-9)return x<=a?v0:v0+(v1-v0)*(x-a)/((c-a)||1);return seg.length?seg.at(-1)[3]:DV[3]};
 }
-function voice(t,m,len,vol,snd,vol2=vol,peak=vol){
+function voice(t,m,len,vol,snd,vol2=vol,peak=vol,out=master){
   const f=440*2**((m-69)/12);
   const o=ac.createOscillator(),o2=ac.createOscillator(),lp=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
   o.type=o2.type='sawtooth';o.frequency.value=f;o2.frequency.value=f*1.003;
@@ -940,7 +1005,7 @@ function voice(t,m,len,vol,snd,vol2=vol,peak=vol){
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+snd.att);g.gain.linearRampToValueAtTime(vol*.8,mid);g.gain.linearRampToValueAtTime(vol2*.8,end);g.gain.setTargetAtTime(0,end,.04);
   lfo.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.004,t+.35);
   lfo.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
-  o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(master);
+  o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(out);
   [o,o2,lfo].forEach(x=>{x.start(t);x.stop(end+.3)});
   return{g,os:[o,o2,lfo],t,sus:vol2*.8};
 }
@@ -956,7 +1021,7 @@ function fire(e,i){
   const t=Math.max(timeOf(e.b),ac.currentTime);
   if(e.c){const h=click(t,e.acc);fired.push({...h,i,t,c:1,endT:t+.1});return}
   const bk=bankFor(e.pi),len=(e.s-e.b)*spb;
-  const h=bk?sampleVoice(t,e.m,len,e.v0,bk,e.v1,e.pk):voice(t,e.m,len,e.v0,e.snd,e.v1,e.pk);Object.assign(h,{i,e,endT:timeOf(e.e)+.5});fired.push(h);
+  const out=partG[e.pi],h=bk?sampleVoice(t,e.m,len,e.v0,bk,e.v1,e.pk,out):voice(t,e.m,len,e.v0,e.snd,e.v1,e.pk,out);Object.assign(h,{i,e,endT:timeOf(e.e)+.5});fired.push(h);
 }
 function pump(){
   if(!playing)return;const now=ac.currentTime,hor=anchorB+(now+.15-anchorT)/spb;
@@ -993,16 +1058,19 @@ function play(){
       if(b0<r.wa-1e-6||b0>=r.wb-1e-6)return;
       const pe=Math.min(b0+len,r.wb);
       if(pe+sh>startB+1e-6)sched.push([Math.max(b0+sh,startB),pe+sh,pi+'-'+i]);
-      if(n.rest||!score.on[pi]||(i>0&&tied(arr[i-1],n)&&b0>r.wa+1e-6))return;
+      if(n.rest||(i>0&&tied(arr[i-1],n)&&b0>r.wa+1e-6))return;
       let e=b0+len,j=i;for(;j<arr.length-1&&tied(arr[j],arr[j+1])&&e<r.wb-1e-6;j++)e+=beats(arr[j+1]);
       e=Math.min(e,r.wb);if(e+sh<=startB+1e-6)return;
       const s0=Math.max(b0+sh,startB)-sh,fresh=s0<=b0+1e-6;
-      const stac=n.art&&n.art.includes('stac')&&j===i,lg=LEG[pi].g[j]&&!stac&&e<r.wb-1e-6;
-      const sEnd=stac?b0+len*.5:lg?s0+(e-s0+.04)/.9:e;if(sEnd<=s0+1e-6)return;
+      // articulation: staccato half length, tenuto-staccato three quarters, marcato a little short, tenuto full length
+      const a=n.art||'',one=j===i,f=one?(a==='ten-stac'?.75:a.includes('stac')?.5:a==='marc'?.85:1):1;
+      const lg=LEG[pi].g[j]&&f===1&&e<r.wb-1e-6,ten=a==='ten'&&!lg;
+      const sEnd=f<1?b0+len*f:lg?s0+(e-s0+.04)/.9:ten?s0+(e-s0)*.98/.9:e;if(sEnd<=s0+1e-6)return;
       let v0=vol(s0),pk=v0;
       if(fresh&&n.dyn in FPA)pk=dAtk(n.dyn);
       if(fresh&&LEG[pi].into[i])pk=Math.min(pk,v0*.85);
-      if(fresh&&n.art&&n.art.includes('acc'))pk=Math.max(pk,v0*1.6);
+      if(fresh&&a.includes('acc'))pk=Math.max(pk,v0*1.6);
+      if(fresh&&a.includes('marc'))pk=Math.max(pk,v0*2);
       evs.push({b:s0+sh,e:e+sh,s:sEnd+sh,m:midiC(n),v0,v1:vol(sEnd-1e-6),pk,pi,snd:SOUNDS[PARTS[pi].snd]});
     })});
     for(let b=Math.ceil(r.wa/u-1e-6)*u;b<r.wb-1e-6;b+=u){if(b+sh<startB-1e-6)continue;const q=b/BL;evs.push({b:b+sh,c:1,acc:Math.abs(q-Math.round(q))<1e-6})}
