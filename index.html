@@ -57,6 +57,7 @@ select.b{appearance:auto;padding-right:8px}
     <button class="b" id="dot" aria-pressed="false" title="Dotted (D)">Dotted</button>
     <button class="b" id="rest" aria-pressed="false" title="Rest (R)">Rest</button>
     <button class="b" id="slur" aria-pressed="false" title="Slur (S): select the first note, press Slur, then tap the last note. Press Slur on a slurred note to remove its slur"><svg viewBox="0 0 22 12" style="width:22px;height:12px" aria-hidden="true"><path d="M1 9C5 1 17 1 21 9C17 4 5 4 1 9z" fill="currentColor" stroke="currentColor" stroke-width=".8"/></svg>Slur</button>
+    <button class="b" id="fer" aria-pressed="false" title="Pause (P): holds the selected note, and every part at that moment, for twice its length"><svg viewBox="0 0 22 14" style="width:22px;height:14px" aria-hidden="true"><path d="M2 12C2 1 20 1 20 12C20 4 2 4 2 12z" fill="currentColor"/><circle cx="11" cy="10.5" r="2" fill="currentColor"/></svg>Pause</button>
     <button class="b" id="tie" aria-pressed="false" title="Tie (T): with a note selected, tie it to the next note; otherwise add a tied note to the end of the active part"><svg viewBox="0 0 22 10" style="width:22px;height:10px"><path d="M1 2C6 9 16 9 21 2C16 6 6 6 1 2z" fill="currentColor" stroke="currentColor" stroke-width="1"/></svg>Tie</button>
   </div>
   <span class="sep"></span>
@@ -74,8 +75,9 @@ select.b{appearance:auto;padding-right:8px}
     <button class="b" id="vT" aria-pressed="false">Transposed parts</button>
   </div>
   <label>Concert key<select class="b" id="key"></select></label>
-  <label>Time<select class="b" id="time"></select></label>
+  <label title="The opening time signature; change it later in the score with Bar…">Time<select class="b" id="time"></select></label>
   <label>Show<select class="b" id="show"></select></label>
+  <button class="b" id="barB" title="Time signature, tempo and empty bars for the bar of the selected note, or the bar at the play line">Bar…</button>
   <label title="Repeat marks for the bar of the selected note, or the bar at the play line">Repeats<select class="b" id="rep"></select></label>
   <label>Parts 1 and 2<select class="b" id="cnt"><option>Cornet</option><option>Trumpet</option></select></label>
   <label>Part 4<select class="b" id="low"><option>Euphonium</option><option>Baritone</option><option>Trombone</option></select></label>
@@ -112,7 +114,7 @@ select.b{appearance:auto;padding-right:8px}
 .n .hit{fill:transparent}
 .tie{fill:var(--ink);stroke:var(--ink);stroke-width:.6;pointer-events:none}
 .mmt{fill:var(--ink);font:700 17px Barlow,sans-serif}
-#mmk{cursor:pointer}#mmk:hover .mmt{fill:var(--brass)}
+.tmk{cursor:pointer}.tmk:hover .mmt{fill:var(--brass)}
 .bnum{fill:var(--mute);font:600 12px Barlow,sans-serif;pointer-events:none}
 .vol{stroke:var(--ink);stroke-width:1.3;fill:none}
 .voltx{fill:var(--ink);font:700 14px Barlow,sans-serif}
@@ -149,12 +151,15 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--paper);c
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog h2{font:700 24px/1.2 "Barlow Condensed",Barlow,sans-serif;margin:0 0 8px}
 dialog p{margin:0 0 16px}
+.fld .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--ink)}
+.fld .bpm{width:84px;text-align:center;font-weight:600}
 .fld{display:flex;flex-direction:column;gap:4px;margin:0 0 12px;font-size:14px;color:var(--mute);border:0;padding:0}
 .fld legend{padding:0;margin-bottom:4px}
 .fld select{color:var(--ink)}
 .rad{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-size:16px;cursor:pointer}
 .rad input{width:20px;height:20px;accent-color:var(--band)}
 .small{font-size:13px;color:var(--mute)}
+.b:disabled{opacity:.45;cursor:default}
 #prGo{background:var(--band);border-color:var(--band)}
 .dlgb{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .b.warn{background:var(--warn);border-color:var(--warn);color:#fff}
@@ -191,6 +196,7 @@ kbd{font:600 13px/1 Barlow,sans-serif;border:1px solid var(--line);border-bottom
       <dt><kbd>R</kbd></dt><dd>Rest</dd>
       <dt><kbd>T</kbd></dt><dd>Tie</dd>
       <dt><kbd>S</kbd></dt><dd>Slur (then tap the last note)</dd>
+      <dt><kbd>P</kbd></dt><dd>Pause on the selected note</dd>
     </dl></div>
     <div><h3>Selecting and editing</h3><dl>
       <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + click</dt><dd>Add a note to the selection</dd>
@@ -201,6 +207,8 @@ kbd{font:600 13px/1 Barlow,sans-serif;border:1px solid var(--line);border-bottom
     </dl></div>
     <div><h3>Score</h3><dl>
       <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd></dt><dd>Undo</dd>
+      <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>C</kbd></dt><dd>Copy the selected notes</dd>
+      <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>V</kbd></dt><dd>Paste into the selected bar (replaces it)</dd>
       <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>S</kbd></dt><dd>Save to a file</dd>
       <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>O</kbd></dt><dd>Load a file</dd>
       <dt><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>P</kbd></dt><dd>Print the score or parts</dd>
@@ -219,6 +227,7 @@ kbd{font:600 13px/1 Barlow,sans-serif;border:1px solid var(--line);border-bottom
     <input class="b bpm" type="number" id="bpm" min="20" max="240" step="1" aria-label="Beats per minute">
     <button class="b step" id="bpmUp" title="1 beat per minute faster (hold to keep going)" aria-label="Faster">+</button>
     <input type="range" id="tempo" min="20" max="240" aria-label="Tempo slider">
+    <span class="small" id="tmAt"></span>
   </div>
 </div>
 <div class="bar"><span class="mix">Clicking the score (I):</span>
@@ -233,6 +242,8 @@ kbd{font:600 13px/1 Barlow,sans-serif;border:1px solid var(--line);border-bottom
   <button class="b" id="down" title="Move selected note down (↓)">↓ Down</button>
   <button class="b" id="del" title="Delete selected note, or the last note of the active part (Backspace)">Delete</button>
   <button class="b" id="many" aria-pressed="false" title="Select several notes by tapping them (or Ctrl/⌘-click; Shift-click selects a run)">Select several</button>
+  <button class="b" id="copyB" title="Copy the selected notes (Ctrl/⌘+C)">Copy</button>
+  <button class="b" id="pasteB" title="Paste into the bar of the selected note or the play line, replacing what is there (Ctrl/⌘+V)">Paste</button>
   <button class="b" id="undo" title="Undo (Ctrl+Z)">Undo</button>
   <button class="b" id="clear">Clear all</button>
   <span class="sep"></span>
@@ -261,6 +272,19 @@ kbd{font:600 13px/1 Barlow,sans-serif;border:1px solid var(--line);border-bottom
   </div>
   <p class="note" id="sndMsg">Recorded sounds are downloaded the first time you choose them (about 2–3 MB each), then kept on this device so they work offline. Until a sound is ready, or if it cannot be downloaded, that part plays with the built-in synth.</p>
 </section>
+<dialog id="barDlg" aria-labelledby="barH">
+  <h2 id="barH">Bar</h2>
+  <p class="small" id="barSub"></p>
+  <label class="fld">Time signature from this bar<select class="b" id="bTs"></select></label>
+  <fieldset class="fld"><legend>Tempo from this bar</legend>
+    <div class="row"><select class="b" id="bTu"></select><span aria-hidden="true">=</span><input class="b bpm" type="number" id="bTb" min="20" max="240" step="1" aria-label="Beats per minute"></div>
+  </fieldset>
+  <fieldset class="fld"><legend>Insert an empty bar</legend>
+    <div class="row"><select class="b" id="bWhere"><option value="before">Before this bar</option><option value="after">After this bar</option></select></div>
+    <div class="row"><button class="b" id="bInsP"></button><button class="b" id="bInsA">In all parts</button></div>
+  </fieldset>
+  <div class="dlgb"><button class="b" id="barClose">Done</button></div>
+</dialog>
 <dialog id="prDlg" aria-labelledby="prH">
   <h2 id="prH">Print</h2>
   <label class="fld">What to print<select class="b" id="prWhat"></select></label>
@@ -280,7 +304,7 @@ kbd{font:600 13px/1 Barlow,sans-serif;border:1px solid var(--line);border-bottom
     <button class="b warn" id="newGo">Start new without saving</button>
   </div>
 </dialog>
-<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" (or press I to switch back and forth) and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium, baritone and trombone, which in a brass band reads treble clef; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To select several notes, Ctrl-click (⌘-click on a Mac) each one, Shift-click to select a run, or turn on "Select several" and tap them; length, dot, rest, accidental, articulation, dynamic, ↑ ↓, Tie, Slur, Tuplet and Delete then apply to them all. For tuplets, select the notes and choose from the Tuplet list (duplet, triplet, quintuplet, sextuplet, septuplet); with one note selected the tuplet starts there, and with nothing selected the notes you add next form tuplets until you choose "No tuplet". To slur notes, select the first one, press Slur, then tap the last one; press Slur on a slurred note to remove it. Slurred notes play smoothly joined. Quavers and shorter notes are beamed automatically by the beat (in dotted-crotchet groups in 6/8). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Set the metronome mark beside the Play button: pick the beat note (for example a dotted crotchet for 6/8) and the beats per minute; it is shown at the top of the score, the metronome clicks on that note value, and you can change the tempo while the music plays. Articulations (accent, staccato) are chosen like note length: they apply to the selected note and to the notes you add next. For repeats, select a note in a bar (or put the play line there) and use the Repeats list to add a start or end repeat, or make it a 1st or 2nd time bar; mark several bars in a row to stretch a time bar over them. Playback follows the repeats. Tap the speaker beside a part (or its button under "Playing") to mute or unmute it, even while the music plays, to play along with the others. Under "Sounds" at the bottom you can choose a recorded instrument for each part, or keep the built-in synth. A longer score is shown a page at a time (two systems of the full score, or ten lines of a single part): use the Previous and Next buttons or PgUp and PgDn, and during playback the page turns by itself. Print… prints the full score (in concert pitch or transposed) or any part, on A4. Your work is kept in this browser automatically; press New to start an empty score (you will be asked first, and can save before you do), Save to download it as a file, and Load to open a saved file later or on another device.</p>
+<p class="note">A short sample chorale in B♭ concert is loaded. Tap any stave to add a note to the end of that part. Tap a note to select it, then change its length, accidental, pitch or dynamic. To start playback part way through, switch "Clicking the score" to "Sets play start" (or press I to switch back and forth) and click where you want to begin: the gold line snaps to just before the nearest note. Stopping leaves the line where the music stopped, so Play carries on from there. For dynamics, select a note and pick a marking from the dynamic or hairpin list (choose "No dynamic" or "No hairpin" to remove one), or pick one with nothing selected and it goes on the next note you add; a crescendo or diminuendo hairpin runs on to the next dynamic marking, and playback follows them all. Enter notes in either view: the score keeps concert pitch underneath, and the transposed view shows each player's written part in treble clef, as brass band parts are written (B♭ instruments a tone up, or a ninth for euphonium, baritone and trombone, which in a brass band reads treble clef; E♭ horn a sixth up; E♭ tuba an octave and a sixth up). To select several notes, Ctrl-click (⌘-click on a Mac) each one, Shift-click to select a run, or turn on "Select several" and tap them; length, dot, rest, accidental, articulation, dynamic, ↑ ↓, Tie, Slur, Tuplet and Delete then apply to them all. For tuplets, select the notes and choose from the Tuplet list (duplet, triplet, quintuplet, sextuplet, septuplet); with one note selected the tuplet starts there, and with nothing selected the notes you add next form tuplets until you choose "No tuplet". To slur notes, select the first one, press Slur, then tap the last one; press Slur on a slurred note to remove it. Slurred notes play smoothly joined. Quavers and shorter notes are beamed automatically by the beat (in dotted-crotchet groups in 6/8). To hold a note across a barline, select it and press Tie (or press Tie with nothing selected to add a tied note of the same pitch to the end of the active part); tied notes move up and down together and play as one sound. Set the metronome mark beside the Play button: pick the beat note (for example a dotted crotchet for 6/8) and the beats per minute; it is shown at the top of the score, the metronome clicks on that note value, and you can change the tempo while the music plays. Articulations (accent, staccato) are chosen like note length: they apply to the selected note and to the notes you add next. For repeats, select a note in a bar (or put the play line there) and use the Repeats list to add a start or end repeat, or make it a 1st or 2nd time bar; mark several bars in a row to stretch a time bar over them. Playback follows the repeats. Tap the speaker beside a part (or its button under "Playing") to mute or unmute it, even while the music plays, to play along with the others. Under "Sounds" at the bottom you can choose a recorded instrument for each part, or keep the built-in synth. Bar… changes the time signature or tempo from the bar of the selected note (or the play line), and inserts an empty bar before or after it, in one part or all parts. Pause marks a note to be held (every part at that moment), and playback holds it for twice its length. Copy and Paste: select notes and press Copy, then select a note in the bar to paste into and press Paste; the music there is replaced. A longer score is shown a page at a time (two systems of the full score, or ten lines of a single part): use the Previous and Next buttons or PgUp and PgDn, and during playback the page turns by itself. Print… prints the full score (in concert pitch or transposed) or any part, on A4. Your work is kept in this browser automatically; press New to start an empty score (you will be asked first, and can save before you do), Save to download it as a file, and Load to open a saved file later or on another device.</p>
 <p class="note">Recorded brass sounds: the Fluid (R3) General MIDI SoundFont by Frank Wen, as converted for the web by Benjamin Gleitzman in <a href="https://github.com/gleitz/midi-js-soundfonts">MIDI.js Soundfonts</a>, released under the <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0</a> licence.</p>
 </main>
 <div id="print" aria-hidden="true"></div>
@@ -338,6 +362,8 @@ const SND_REC=['trumpet','trumpet','french_horn','trombone','tuba'];
 const SF_URL='https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/',SF_CACHE='bsp-sounds-v1';
 const okSnd=a=>[0,1,2,3,4].map(i=>Array.isArray(a)&&SNDS.some(x=>x[0]===a[i])?a[i]:'synth');
 const okInst=sc=>{if(!['Cornet','Trumpet'].includes(sc.cnt))sc.cnt='Cornet';if(!['Euphonium','Baritone','Trombone'].includes(sc.low))sc.low='Euphonium'};
+const okTs=o=>{const r={};if(o&&typeof o==='object')for(const[k,v]of Object.entries(o))if(/^\d+$/.test(k)&&+k>0&&TIMES.includes(v))r[k]=v;return r};
+const okTm=o=>{const r={};if(o&&typeof o==='object')for(const[k,v]of Object.entries(o))if(/^\d+$/.test(k)&&+k>0&&v&&MMU.some(x=>x[0]===v.unit)&&v.bpm>=20&&v.bpm<=240)r[k]={unit:v.unit,bpm:Math.round(v.bpm)};return r};
 const okMM=m=>m&&MMU.some(x=>x[0]===m.unit)&&m.bpm>=20&&m.bpm<=240?{unit:m.unit,bpm:Math.round(m.bpm)}:{unit:1,bpm:80};
 const ACCS=[[-1,'♭','Flat'],[0,'♮','Natural'],[1,'♯','Sharp']];
 const ASYM={'-2':'♭♭','-1':'♭','0':'♮','1':'♯','2':'♯♯'};
@@ -363,7 +389,14 @@ const toView=(n,v)=>{const d=n.d+v.steps;return{d,alt:n.alt+v.semis-(natS(d)-nat
 const fromView=(wd,walt,v)=>{const d=wd-v.steps;return{d,alt:walt-v.semis+(natS(wd)-natS(d))}};
 const pOf=(d,c)=>c==='t'?d:d+12,dOf=(p,c)=>c==='t'?p:p-12;
 const pname=(d,alt)=>LET[deg(d)]+(alt?ASYM[alt]:'')+(4+oct(d));
-const barLen=()=>{const[a,b]=score.time.split('/').map(Number);return a*4/b};
+// bars: score.time is the opening time signature; score.ts = {bar index: '3/4'} changes it from that bar on
+const tsLen=t=>{const[a,b]=t.split('/').map(Number);return a*4/b};
+function tsAt(k){let t=score.time,best=0;for(const j in score.ts)if(+j<=k&&+j>best){best=+j;t=score.ts[j]}return t}
+const barLenAt=k=>tsLen(tsAt(k));
+function barStart(k){let s=0;for(let j=0;j<k;j++)s+=barLenAt(j);return s}
+// bar starts and lengths far enough to include beat T
+function grid(T){const st=[],len=[];let s=0,k=0;do{const l=barLenAt(k);st.push(s);len.push(l);s+=l;k++}while(s<=T+1e-6&&k<5000);return{st,len}}
+function barAt(T){const g=grid(T);let k=0;while(k+1<g.st.length&&g.st[k+1]<=T+1e-6)k++;return k}
 // a note in a tuplet carries tq = [n, m]: n notes in the time of m, so it lasts m/n of its written value
 const beats=n=>n.dur*(n.dot?1.5:1)*(n.tq?n.tq[1]/n.tq[0]:1);
 const yOf=(p,top)=>top+(10-p)*S/2;
@@ -392,7 +425,7 @@ function tieArc(x1,x2,y,down){const d=down?1:-1,h=Math.min(9,3+(x2-x1)*.08),y0=y
 function sample(){
   const N=(d,dur)=>({d,alt:keyAlt(-2,deg(d)),dur,dot:false,rest:false});
   const P=a=>a.map(([d,u])=>N(d,u));
-  return{title:'Sample chorale',key:-2,time:'4/4',mm:{unit:1,bpm:80},rep:{},snd:['synth','synth','synth','synth','synth'],cnt:'Cornet',low:'Euphonium',view:'concert',show:'all',on:[1,1,1,1,1],parts:[
+  return{title:'Sample chorale',key:-2,time:'4/4',mm:{unit:1,bpm:80},rep:{},ts:{},tm:{},snd:['synth','synth','synth','synth','synth'],cnt:'Cornet',low:'Euphonium',view:'concert',show:'all',on:[1,1,1,1,1],parts:[
     P([[8,1],[7,1],[6,1],[8,1],[9,2],[11,2],[10,1],[9,1],[8,1],[7,1],[6,4]]),
     P([[6,2],[3,2],[4,2],[6,2],[5,2],[3,2],[3,4]]),
     P([[3,4],[2,4],[0,2],[2,2],[1,4]]),
@@ -401,7 +434,7 @@ function sample(){
 }
 score=sample();
 try{const s=JSON.parse(localStorage.getItem('bsp-score'));if(s&&Array.isArray(s.parts)&&s.parts.length===5)score={...score,...s}}catch(e){}
-score.mm=okMM(score.mm);score.rep=okRep(score.rep);score.snd=okSnd(score.snd);okInst(score);
+score.mm=okMM(score.mm);score.rep=okRep(score.rep);score.snd=okSnd(score.snd);okInst(score);score.ts=okTs(score.ts);score.tm=okTm(score.tm);
 $('ttl').value=score.title;
 const save=()=>{score.title=$('ttl').value;try{localStorage.setItem('bsp-score',JSON.stringify(score))}catch(e){}};
 
@@ -439,13 +472,13 @@ function glyph(n,x,top,p,acc,bm){
 }
 // beam groups in one bar of one part: by beat (a dotted crotchet in 6/8); rests and crotchets or longer break a group;
 // in 4/4 and 2/4 a half bar of four plain quavers is beamed as one group
-function beamGroups(items){
-  const U=score.time==='6/8'?1.5:1,G=[];let g=null;
+function beamGroups(items,ts){
+  const U=ts==='6/8'?1.5:1,G=[];let g=null;
   items.forEach(it=>{
     if(it.n.rest||!nflags(it.n.dur)){g=null;return}
     const bi=Math.floor(it.on/U+1e-6);if(!g||g.bi!==bi){g={bi,its:[]};G.push(g)}g.its.push(it);
   });
-  if(score.time==='4/4'||score.time==='2/4'){
+  if(ts==='4/4'||ts==='2/4'){
     const plain=g=>g.its.length===2&&g.its.every(it=>it.n.dur===.5&&!it.n.dot&&!it.n.tq);
     for(let j=0;j<G.length-1;j++){const a=G[j],b=G[j+1];
       if(a.bi%2===0&&b.bi===a.bi+1&&plain(a)&&plain(b)&&b.its[0].i===a.its[1].i+1){a.its.push(...b.its);G.splice(j+1,1)}}
@@ -453,9 +486,9 @@ function beamGroups(items){
   return G.filter(g=>g.its.length>1).map(g=>g.its);
 }
 // stems and beams for a bar: returns per-note {up, ey} and the beams' SVG
-function beamBar(items,xOf,top){
+function beamBar(items,xOf,top,ts){
   const st={};let svg='';
-  beamGroups(items).forEach(its=>{
+  beamGroups(items,ts).forEach(its=>{
     const up=its.reduce((a,it)=>a+it.p,0)/its.length<6,d=up?1:-1;
     const xs=its.map(it=>xOf(it)+(up?5.2:-5.2)),ys=its.map(it=>yOf(it.p,top)),fl=its.map(it=>nflags(it.n.dur));
     const x0=xs[0],x1=xs.at(-1),sl=Math.max(-.12,Math.min(.12,(ys.at(-1)-ys[0])/((x1-x0)||1)*.5));
@@ -486,15 +519,15 @@ function keysig(k,c,x,top){
 }
 
 function layout(){
-  const BL=barLen(),vis=score.show==='all'?[0,1,2,3,4]:[+score.show];
+  const vis=score.show==='all'?[0,1,2,3,4]:[+score.show];
   const PB=vis.map(pi=>{
-    const v=view(pi),kv=score.key+v.fifths,bars=[],arr=score.parts[pi];let b={items:[],t:0},state={},T=0;
+    const v=view(pi),kv=score.key+v.fifths,bars=[],arr=score.parts[pi];let b={items:[],t:0},state={},T=0,BL=barLenAt(0);
     arr.forEach((n,i)=>{
       const it={i,on:b.t,n,T};T+=beats(n);
       if(!n.rest){const w=toView(n,v);it.p=pOf(w.d,v.clef);const st=state[w.d]??keyAlt(kv,deg(w.d));it.acc=w.alt!==st?w.alt:null;
         if(i>0&&tied(arr[i-1],n))it.acc=null;else if(it.acc!=null)state[w.d]=w.alt}
       b.items.push(it);b.t+=beats(n);
-      if(b.t>=BL-1e-6){b.over=b.t>BL+1e-6;bars.push(b);b={items:[],t:0};state={}}
+      if(b.t>=BL-1e-6){b.over=b.t>BL+1e-6;bars.push(b);b={items:[],t:0};state={};BL=barLenAt(bars.length)}
     });
     if(b.items.length){b.open=true;bars.push(b)}
     return{pi,v,kv,bars};
@@ -503,9 +536,10 @@ function layout(){
   for(let k=0;k<nb;k++){
     const ons=new Map();
     PB.forEach(P=>{const bar=P.bars[k];if(bar)bar.items.forEach(it=>{const o=Math.round(it.on*1e3)/1e3,e=ons.get(o)||{acc:0,len:0,T:it.T};e.T=Math.min(e.T,it.T);if(it.acc!=null)e.acc=Math.max(e.acc,Math.abs(it.acc)===2?16:12);e.len=Math.max(e.len,beats(it.n));ons.set(o,e)})});
-    const os=[...ons.keys()].sort((a,c)=>a-c),pos={},cols=[];let x=6+(RP(k).s?12:0);
+    const BL=barLenAt(k),tsc=k>0&&tsAt(k)!==tsAt(k-1)?tsAt(k):null;   // a time signature change is drawn at the bar's start
+    const os=[...ons.keys()].sort((a,c)=>a-c),pos={},cols=[];let x=6+(RP(k).s?12:0)+(tsc?24:0);
     os.forEach((o,j)=>{const e=ons.get(o),nx=j<os.length-1?os[j+1]:Math.max(BL,o+e.len);cols.push({T:e.T,x:x-2,nx:x+e.acc+10});x+=e.acc;pos[o]=x+10;x+=22+(nx-o)*15});
-    B.push({w:(os.length?x+6:70)+(RP(k).e?10:0),pos,cols});
+    B.push({w:(os.length?x+6:70)+(RP(k).e?10:0),pos,cols,tsc});
   }
   return{PB,B,vis};
 }
@@ -552,8 +586,10 @@ function build(W,o){
       const last=k===B.length-1;
       PB.forEach((P,si)=>{
         const top=sy+si*GAP,bar=P.bars[k];
-        const xOf=it=>x+B[k].pos[Math.round(it.on*1e3)/1e3],BM=bar?beamBar(bar.items,xOf,top):{st:{},svg:''};
+        const xOf=it=>x+B[k].pos[Math.round(it.on*1e3)/1e3],BM=bar?beamBar(bar.items,xOf,top,tsAt(k)):{st:{},svg:''};
         s+=BM.svg;
+        if(B[k].tsc){const[a1,a2]=B[k].tsc.split('/'),tx2=x+(RP(k).s?14:0)+14;
+          s+=`<text class="ts" x="${tx2}" y="${yOf(8,top)+8}" text-anchor="middle">${a1}</text><text class="ts" x="${tx2}" y="${yOf(4,top)+8}" text-anchor="middle">${a2}</text>`}
         if(bar)bar.items.forEach(it=>{const key=P.pi+'-'+it.i,isSel=!PR&&isSelK(P.pi,it.i),nx=xOf(it),bm=BM.st[it.i];
           if(!it.n.rest){const y=yOf(it.p,top),up=bm?bm.up:it.p<6,stem=it.n.dur<4,ey=bm?bm.ey:up?y-34-Math.max(0,nflags(it.n.dur)-1)*7:y+34;
             np[key]={x:nx,y,li,top,down:up,up,hi:Math.min(y-5,stem&&up?ey:y),lo:Math.max(y+5,stem&&!up?ey:y)}}
@@ -573,6 +609,7 @@ function build(W,o){
       if(R.v){const Rp=RP(k-1),Rn=RP(k+1),cont=Rp.v===R.v,goes=Rn.v===R.v&&ks.includes(k+1),yv=sy-32,x0=x+(cont&&ks.includes(k-1)?-3:3),x1=x+B[k].w-(goes?3:8);
         s+=`<path class="vol" d="M${x0} ${cont?yv:yv+14}V${yv}H${x1}${!goes&&R.v===1?'v14':''}"/>`;
         if(!cont)s+=`<text class="voltx" x="${x0+5}" y="${yv+14}">${R.v}.</text>`}
+      if(k>0&&score.tm[k])s+=mmMark(x+12,sy-22,score.tm[k],k);
       if(k>0){const first=ks[0]===k;s+=`<text class="bnum" x="${first?x+2:x-3}" y="${sy-8}" text-anchor="${first?'start':'middle'}">${k+1}</text>`}
       x+=B[k].w;
     });
@@ -616,6 +653,9 @@ function build(W,o){
     const ly=up?ext-10:ext+10,h=up?5:-5;
     s+=`<path class="tpb" d="M${xa} ${ly+h}V${ly}H${xm-8}M${xm+8} ${ly}H${xb}V${ly+h}"/><text class="tpn" x="${xm}" y="${ly+4.5}" text-anchor="middle">${num}</text>`;
   })});
+  // pauses: above the stave, over the note or rest
+  PB.forEach(P=>score.parts[P.pi].forEach((n,i)=>{if(!n.fe)return;const t=tx[P.pi+'-'+i],a=ap[P.pi+'-'+i];if(!t||!a)return;
+    const y=Math.min(a.top-9,t.hi-9),x=t.x;s+=`<path class="ink" d="M${x-9} ${y}C${x-9} ${y-12},${x+9} ${y-12},${x+9} ${y}C${x+9} ${y-9},${x-9} ${y-9},${x-9} ${y}z"/><circle class="ink" cx="${x}" cy="${y-2}" r="1.9"/>`}));
   // dynamics and hairpins
   PB.forEach(P=>{const arr=score.parts[P.pi];arr.forEach((n,i)=>{
     const a=ap[P.pi+'-'+i];if(!a)return;const dy=dynY(a);
@@ -635,8 +675,7 @@ function build(W,o){
   COLS.sort((a,b)=>a.T-b.T||a.li-b.li);
   if(!PR)s+=`<g id="curg"><line class="cur" id="cur" x1="-99" x2="-99" y1="0" y2="0"/><path class="curh" id="curh" d=""/></g>`;
   if(!PR)s+=`<ellipse class="ghost" id="ghost" rx="5.8" ry="4.1" cx="-99" cy="-99"/>`;
-  if(o.page===0){const mn=mmNote(score.mm.unit),X=LABW+12,Y=PADT/2+8+MMH-22;
-   s+=`<g id="mmk" role="button" aria-label="Metronome mark"><rect x="${X-10}" y="${Y-30}" width="96" height="40" fill="transparent"/><g class="n" transform="translate(${X} ${Y}) scale(.72)">${glyph(mn,0,-35,3,null).replace(/<rect class="hit"[^>]*>/,'')}</g><text class="mmt" x="${X+(mn.dot?16:11)}" y="${Y+6}">= ${score.mm.bpm}</text></g>`}
+  if(o.page===0)s+=mmMark(LABW+12,PADT/2+8+MMH-22,score.mm,'mm');
   const H=onPage.length*sysH+10+MMH;
   return{s,H,W,sysH,vis,PB,over,badTie,nl:onPage.length,COLS,barPg,PP,nPages,page:o.page};
 }
@@ -657,10 +696,14 @@ function render(){
   $('sub').textContent=score.view==='concert'?`Concert pitch · ${KEYS.find(k=>k[0]===score.key)[1]}`:'Transposed parts · as each player reads them';
   status();
 }
+// a metronome mark (beat note = bpm): the opening one (k 'mm') or a tempo change at bar k
+function mmMark(X,Y,m,k){const mn=mmNote(m.unit);
+  return`<g class="tmk"${k==='mm'?' id="mmk"':''} data-mk="${k}" role="button" aria-label="Metronome mark"><rect x="${X-10}" y="${Y-30}" width="96" height="40" fill="transparent"/><g class="n" transform="translate(${X} ${Y}) scale(.72)">${glyph(mn,0,-35,3,null).replace(/<rect class="hit"[^>]*>/,'')}</g><text class="mmt" x="${X+(mn.dot?16:11)}" y="${Y+6}">= ${m.bpm}</text></g>`}
 const dynY=a=>Math.min(a.top+GAP-14,Math.max(a.top+4*S+18,a.lo+20));
 function wedge(x1,x2,y,h1,h2){const H=6;return`<path class="hp" d="M${x2} ${y-H*h2}L${x1} ${y-H*h1}M${x1} ${y+H*h1}L${x2} ${y+H*h2}"/>`}
 function colAt(T){const C=L.COLS||[];let c=null;for(const k of C){if(k.T<=T+1e-6)c=k;else break}return c}
 function drawCursor(T){
+  {const mk=markNow().key;if(mk!==lastMk){lastMk=mk;syncTempo()}}   // the tempo controls follow the mark in force at the play line
   const l=$('cur'),h=$('curh');if(!l)return;
   const show=playing||T>1e-6||mode==='pos';let c=show&&colAt(T);
   if(c&&c.pg!==page){if(playing){page=c.pg;render();return}c=null}   // during playback the page turns to follow the music
@@ -669,9 +712,8 @@ function drawCursor(T){
   h.setAttribute('d',`M${c.x-6} ${c.y1-8}h12l-6 8z`);
 }
 function repBar(){
-  const BL=barLen();
-  if(sel&&score.parts[sel.p][sel.i]){let b=0;for(let j=0;j<sel.i;j++)b+=beats(score.parts[sel.p][j]);return Math.floor(b/BL+1e-6)}
-  return Math.floor(cursorT/BL+1e-6);
+  if(sel&&score.parts[sel.p][sel.i]){let b=0;for(let j=0;j<sel.i;j++)b+=beats(score.parts[sel.p][j]);return barAt(b)}
+  return barAt(cursorT);
 }
 function fillRep(){
   const k=repBar(),m=RP(k),t=(on,x)=>(on?'✓ ':'')+x;
@@ -703,7 +745,7 @@ function sync(){
   const dv=(sn0?sn0.dyn:arm.dyn)||'',hv=(sn0?sn0.hair:arm.hair)||'';
   {const tk=sn0&&tupAt(score.parts[sel.p],sel.i),tv=tk!=null&&sn0?score.parts[sel.p][tk].tq[0]:sn0?0:tupArm;
    $('tup').value=tv;$('tupIco').textContent=tv||'';}
-  $('many').setAttribute('aria-pressed',many);
+  $('many').setAttribute('aria-pressed',many);$('pasteB').disabled=!clip;
   $('art').value=cur.art||'';
   $('artIco').innerHTML=!cur.art?`<path d="M-5 0H5" stroke="currentColor" stroke-width="1.4" opacity=".5"/>`:
     `<g class="aico">${artMarks(cur.art,0,artN(cur.art)>1?4:0,-1)}</g>`;
@@ -713,6 +755,7 @@ function sync(){
   document.querySelectorAll('[data-acc]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.acc===cur.acc));
   $('dot').setAttribute('aria-pressed',cur.dot);$('rest').setAttribute('aria-pressed',cur.rest);
   const sn=sel&&score.parts[sel.p][sel.i];$('tie').setAttribute('aria-pressed',!!(sn&&sn.tie));
+  $('fer').setAttribute('aria-pressed',!!(sn&&sn.fe));
   $('slur').setAttribute('aria-pressed',!!(slurPick||(sn&&slurAt(score.parts[sel.p],sel.i)!=null)));
   $('vC').setAttribute('aria-pressed',score.view==='concert');$('vT').setAttribute('aria-pressed',score.view!=='concert');
   fillSnd();
@@ -830,6 +873,15 @@ function slur(){
   slurPick={p:sel.p,i:sel.i};msg='Now tap the last note of the slur (or press Slur again to cancel)';sync();status();
 }
 $('slur').onclick=slur;
+// pause: toggles on the selected notes and on every part's note or rest starting at the same moment
+function pause(){
+  const T=targets();if(!T.length){msg='Select a note or rest, then press Pause';status();return}
+  const S=score.parts.map(arr=>{const o=[];let b=0;arr.forEach(n=>{o.push(Math.round(b*1e3));b+=beats(n)});return o});
+  const on=!T.every(t=>score.parts[t.p][t.i].fe),at=new Set(T.map(t=>S[t.p][t.i]));
+  change(()=>score.parts.forEach((arr,p)=>arr.forEach((n,i)=>{if(at.has(S[p][i])){if(on)n.fe=1;else delete n.fe}})));
+  msg=on?'Pause added in every part at that moment · playback holds it for twice its length':'Pause removed';sync();status();
+}
+$('fer').onclick=pause;
 $('vC').onclick=()=>{score.view='concert';save();sync();render()};
 $('vT').onclick=()=>{score.view='transposed';save();sync();render()};
 $('key').onchange=e=>change(()=>{score.key=+e.target.value});
@@ -859,7 +911,7 @@ function setCursorAt(q){
 }
 svg.addEventListener('click',e=>{
   const mu=e.target.closest('[data-mute]');if(mu){toggleMute(+mu.dataset.mute);return}
-  if(e.target.closest('#mmk')){$('bpm').focus();$('bpm').select();return}
+  if(e.target.closest('.tmk')){$('bpm').focus();$('bpm').select();return}
   const h=e.target.closest('[data-k]');
   if(slurPick){
     const h=e.target.closest('[data-k]'),[p,i]=h?h.dataset.k.split('-').map(Number):[-1,-1];
@@ -881,7 +933,7 @@ svg.addEventListener('click',e=>{
   const go=T&&pend&&pend.p===pi&&pend.left>0&&arr[pend.start]&&arr[pend.start].tg&&pend.start+arr[pend.start].tg===arr.length;
   if(T){n.tq=[T[0],T[1]];if(!go){n.tg=1;pend={p:pi,start:arr.length,left:T[0]-1}}}
   change(()=>{if(go){arr[pend.start].tg++;pend.left--}arr.push(n)});sync();if(!n.rest)blip(n,pi);
-  {const tot=arr.reduce((x,m)=>x+beats(m),0),k=Math.floor((tot-1e-6)/barLen()),pg=L.barPg[k];if(pg!=null&&pg!==page){page=pg;render()}}
+  {const tot=arr.reduce((x,m)=>x+beats(m),0),k=barAt(Math.max(0,tot-1e-6)),pg=L.barPg[k];if(pg!=null&&pg!==page){page=pg;render()}}
 });
 svg.addEventListener('pointermove',e=>{
   const g=$('ghost');if(!g)return;
@@ -915,6 +967,71 @@ $('up').onclick=()=>move(1);$('down').onclick=()=>move(-1);$('del').onclick=del;
 $('undo').onclick=()=>{if(!hist.length){msg='Nothing to undo';status();return}const mm=score.mm;score=JSON.parse(hist.pop());pend=null;score.mm=mm;$('ttl').value=score.title||'';sel=null;save();fillSel();sync();render()};
 $('clear').onclick=()=>{stop(false);cursorT=0;change(()=>{score.parts=[[],[],[],[],[]];score.rep={}});resume=null;sel=null;msg='Cleared. Press Undo to bring it back';render()};
 $('ttl').addEventListener('input',save);
+// ---- the Bar… dialog: time signature and tempo from a bar, and inserting empty bars ----
+let dlgBar=0,dlgPart=0;
+// rests filling L beats, longest first (a whole 4/4 bar is a semibreve rest, 3/4 or 6/8 a dotted minim rest)
+const RV=[[4,0],[2,1],[2,0],[1,1],[1,0],[.5,1],[.5,0],[.25,1],[.25,0],[.125,0]];
+function restsFor(L){const r=[];let x=L;for(const[d,dt]of RV){const v=d*(dt?1.5:1);while(x>=v-1e-6){r.push({d:0,alt:0,dur:d,dot:!!dt,rest:true});x-=v}}return r}
+// index of the first note of a part starting at or after beat S (and the beat it starts on)
+function idxAt(arr,S){let b=0,i=0;while(i<arr.length&&b<S-1e-6){b+=beats(arr[i]);i++}return{i,b}}
+function fillBarDlg(){
+  const k=dlgBar,first=k===0,m=markAt(k);
+  $('barH').textContent=`Bar ${k+1}`;
+  $('barSub').textContent=sel&&score.parts[sel.p][sel.i]?`The bar of the selected note in ${PARTS[dlgPart].name()}`:'The bar at the play line';
+  $('bTs').innerHTML=(first?'':`<option value="">No change (${tsAt(k-1)})</option>`)+TIMES.map(t=>`<option>${t}</option>`).join('');
+  $('bTs').value=first?score.time:(score.ts[k]||'');
+  $('bTu').innerHTML=(first?'':`<option value="">No change</option>`)+MMU.map(([u,nm])=>`<option value="${u}">${nm}</option>`).join('');
+  const own=first?score.mm:score.tm[k];$('bTu').value=own?own.unit:'';$('bTb').value=(own||m).bpm;$('bTb').disabled=!own;
+  $('bInsP').textContent=`In ${PARTS[dlgPart].name()} only`;
+}
+$('barB').onclick=()=>{dlgBar=repBar();dlgPart=sel&&score.parts[sel.p][sel.i]?sel.p:active;fillBarDlg();$('barDlg').showModal()};
+$('barClose').onclick=()=>$('barDlg').close();
+$('bTs').onchange=e=>{const k=dlgBar,v=e.target.value;
+  change(()=>{if(k===0)score.time=v;else if(!v||v===tsAt(k-1))delete score.ts[k];else score.ts[k]=v});fillSel();fillBarDlg()};
+const setBarTempo=()=>{const k=dlgBar,u=+$('bTu').value,b=Math.max(20,Math.min(240,Math.round(+$('bTb').value)||markAt(k).bpm));
+  change(()=>{if(k===0){score.mm.unit=u;score.mm.bpm=b}else if(!u)delete score.tm[k];else score.tm[k]={unit:u,bpm:b}});retempo();syncTempo();fillBarDlg()};
+$('bTu').onchange=setBarTempo;$('bTb').onchange=setBarTempo;
+// insert an empty bar (rests) before or after bar k, in some parts; for all parts, later bar marks move along too
+function insertBar(k,after,parts){
+  const at=after?k+1:k,S=barStart(at),R=restsFor(barLenAt(at));let off=0;
+  change(()=>{
+    parts.forEach(p=>{const arr=score.parts[p],{i,b}=idxAt(arr,S);if(b>S+1e-6)off++;if(b<S-1e-6&&i>=arr.length)arr.push(...restsFor(S-b));
+      arr.splice(Math.min(i,arr.length),0,...R.map(n=>({...n})))});
+    if(parts.length===5)for(const key of['ts','tm','rep']){const o={};for(const j in score[key])o[+j>=at?+j+1:j]=score[key][j];score[key]=o}
+  });
+  msg=`Empty bar inserted as bar ${at+1}${parts.length===5?' in all parts':' in '+PARTS[parts[0]].name()}${off?' · a note crossed the barline, so it went in after that note':''}`;status();
+}
+$('bInsP').onclick=()=>{insertBar(dlgBar,$('bWhere').value==='after',[dlgPart]);$('barDlg').close()};
+$('bInsA').onclick=()=>{insertBar(dlgBar,$('bWhere').value==='after',[0,1,2,3,4]);$('barDlg').close()};
+
+// ---- copy and paste: paste replaces music from the start of the target bar ----
+let clip=null;   // {parts: {part index: [notes]}}
+function copySel(){
+  const T=targets();if(!T.length){msg='Select the notes to copy first (Ctrl/⌘-click or Shift-click for several)';status();return}
+  const P=byPart(T),out={};let n=0;
+  for(const p in P){const a=P[p][0],b=P[p].at(-1),arr=score.parts[p],c=JSON.parse(JSON.stringify(arr.slice(a,b+1)));
+    c.forEach((x,j)=>{if(x.sl&&j+x.sl>c.length-1){x.sl=c.length-1-j;if(x.sl<1)delete x.sl}});   // keep slurs and tuplets inside the copy
+    const tk=tupAt(arr,a);if(tk!=null&&tk<a)c.forEach((x,j)=>{if(a+j<=tk+arr[tk].tg-1)delete x.tq});
+    c.forEach((x,j)=>{if(x.tg&&j+x.tg>c.length){for(let q=j;q<c.length;q++)delete c[q].tq;delete x.tg}});
+    out[p]=c;n+=c.length}
+  clip={parts:out};sync();
+  msg=`Copied ${n} note${n>1?'s':''} from ${Object.keys(out).map(p=>PARTS[p].name()).join(', ')} · select a note in the bar to paste into (or put the play line there) and press Paste`;status();
+}
+function pasteAt(){
+  if(!clip){msg='Copy some notes first';status();return}
+  const k=repBar(),S=barStart(k),keys=Object.keys(clip.parts).map(Number);
+  const into=keys.length===1?[[keys[0],sel&&score.parts[sel.p][sel.i]?sel.p:active]]:keys.map(p=>[p,p]);
+  let late=0;
+  change(()=>into.forEach(([from,p])=>{const arr=score.parts[p],notes=JSON.parse(JSON.stringify(clip.parts[from]));
+    let{i,b}=idxAt(arr,S);if(b<S-1e-6){arr.push(...restsFor(S-b));i=arr.length}else if(b>S+1e-6)late++;
+    const L=notes.reduce((x,n)=>x+beats(n),0);let R=0;
+    while(i<arr.length&&R<L-1e-6){R+=beats(arr[i]);delAt(arr,i)}
+    arr.splice(i,0,...notes,...(R>L+1e-6?restsFor(R-L):[]))}));
+  sel=null;pend=null;
+  msg=`Pasted at bar ${k+1} in ${into.map(([,p])=>PARTS[p].name()).join(', ')}, replacing what was there · Undo to go back${late?' · a note crossed the barline, so the paste starts after it':''}`;render();
+}
+$('copyB').onclick=copySel;$('pasteB').onclick=pasteAt;
+
 // ---- printing: the score laid out on A4 pages, full score (concert or transposed) or parts (always transposed) ----
 const PW=1100,PH=1400;   // printable area in SVG units: 186 mm wide (A4 less 12 mm margins), with room for the headings
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -989,8 +1106,8 @@ function loadFile(f){
     stop(false);
     const base=sample();
     $('ttl').value=typeof s.title==='string'?s.title:'';   // before change(), whose save() copies the title box into the score
-    change(()=>{score={...base,...s,on:Array.isArray(s.on)&&s.on.length===5?s.on:base.on,parts:s.parts.map(a=>a.map(n=>({d:n.d,alt:n.alt,dur:n.dur,dot:!!n.dot,rest:!!n.rest,tie:!!n.tie,...(Number.isInteger(n.sl)&&n.sl>0?{sl:n.sl}:{}),...(okTq(n.tq)?{tq:n.tq}:{}),...(Number.isInteger(n.tg)&&n.tg>0?{tg:n.tg}:{}),...(okArt(n.art)&&!n.rest?{art:n.art}:{}),...(DYN.includes(n.dyn)?{dyn:n.dyn}:{}),...(n.hair==='<'||n.hair==='>'?{hair:n.hair}:{})})))}});
-    score.mm=okMM(s.mm);score.rep=okRep(s.rep);score.snd=okSnd(s.snd);okInst(score);pend=null;cursorT=0;resume=null;
+    change(()=>{score={...base,...s,on:Array.isArray(s.on)&&s.on.length===5?s.on:base.on,parts:s.parts.map(a=>a.map(n=>({d:n.d,alt:n.alt,dur:n.dur,dot:!!n.dot,rest:!!n.rest,tie:!!n.tie,...(Number.isInteger(n.sl)&&n.sl>0?{sl:n.sl}:{}),...(okTq(n.tq)?{tq:n.tq}:{}),...(Number.isInteger(n.tg)&&n.tg>0?{tg:n.tg}:{}),...(okArt(n.art)&&!n.rest?{art:n.art}:{}),...(n.fe?{fe:1}:{}),...(DYN.includes(n.dyn)?{dyn:n.dyn}:{}),...(n.hair==='<'||n.hair==='>'?{hair:n.hair}:{})})))}});
+    score.mm=okMM(s.mm);score.rep=okRep(s.rep);score.snd=okSnd(s.snd);okInst(score);score.ts=okTs(s.ts);score.tm=okTm(s.tm);pend=null;cursorT=0;resume=null;
     if(!KEYS.some(k=>k[0]===score.key))score.key=0;if(!TIMES.includes(score.time))score.time='4/4';
     sel=null;$('ttl').value=score.title||'';save();fillSel();sync();syncTempo();loadUsed();
     page=0;msg=`Loaded <b>${(score.title||f.name).replace(/[<>&]/g,'')}</b> · press Undo to go back`;render();
@@ -1003,11 +1120,11 @@ $('loadF').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files[0];if(f)loadFile(f);e.target.value=''};
 
 let ac=null,master=null,metG=null,partG=null,playing=false,sched=[],lit=new Set(),startB=0,startW=0,totalB=0,totalP=0,runs=[],resume=null,
-    anchorT=0,anchorB=0,spb=.75,evs=[],ei=0,fired=[],pumpT=null;
+    anchorT=0,anchorB=0,anchorC=0,SEG=[],evs=[],ei=0,fired=[],pumpT=null,lastMk=null;
 // the bars in the order they are played, following repeats and 1st/2nd time bars,
 // as runs of consecutive written bars with their place in the performance
 function perfRuns(){
-  const BL=barLen(),nb=Math.max(1,Math.ceil(totalB/BL-1e-6)),order=[],done=new Set();
+  const g=grid(totalB),nb=Math.max(1,g.st.filter(x=>x<totalB-1e-6).length),order=[],done=new Set();
   let k=0,rs=0,pass=1,lastEnd=-1;
   while(k<nb&&order.length<4*nb+8){
     const m=RP(k);if(m.s)rs=k;
@@ -1020,15 +1137,35 @@ function perfRuns(){
   }
   const R=[];let off=0;
   order.forEach(k=>{const r=R.at(-1);if(r&&r.b===k)r.b++;else R.push({a:k,b:k+1})});
-  R.forEach(r=>{r.wa=r.a*BL;r.wb=Math.min(r.b*BL,totalB);r.off=off;off+=Math.max(0,r.wb-r.wa)});
+  const at=k=>k<g.st.length?g.st[k]:g.st.at(-1)+g.len.at(-1);
+  R.forEach(r=>{r.wa=at(r.a);r.wb=Math.min(at(r.b),totalB);r.off=off;off+=Math.max(0,r.wb-r.wa)});
   return{R,off};
 }
 const w2p=T=>{for(const r of runs)if(T>=r.wa-1e-6&&T<r.wb-1e-6)return r.off+T-r.wa;return 0};
 const p2w=P=>{for(const r of runs)if(P<r.off+(r.wb-r.wa)-1e-9)return r.wa+Math.max(0,P-r.off);const r=runs.at(-1);return r?r.wb:0};
 const curW=()=>playing?p2w(Math.max(startB,playBeat())):cursorT;
-const curSpb=()=>60/(score.mm.bpm*score.mm.unit);       // seconds per crotchet
-const timeOf=b=>anchorT+(b-anchorB)*spb;
-const playBeat=()=>ac&&playing?anchorB+(ac.currentTime-anchorT)/spb:startB;
+// tempo: score.mm is the opening mark; score.tm = {bar index: {unit, bpm}} changes it from that bar on
+function markAt(k){let m=score.mm,key='mm',best=0;for(const j in score.tm)if(+j<=k&&+j>best){best=+j;m=score.tm[j];key=j}return{...m,key}}
+const markNow=()=>markAt(barAt(curW()));   // the mark the tempo controls show and edit
+// pauses: every onset with a paused note holds the band for twice the shortest paused note there
+function pauseSpans(){const o=new Map();score.parts.forEach(arr=>{let b=0;arr.forEach(n=>{const l=beats(n);if(n.fe){const k=Math.round(b*1e3);o.set(k,Math.min(o.get(k)??1e9,l))}b+=l})});
+  return[...o].map(([k,l])=>[k/1e3,k/1e3+l])}
+// the performance as segments of performed beats, each with its seconds per crotchet; c0 = seconds at its start
+function buildSeg(){
+  const P=pauseSpans(),out=[];
+  runs.forEach(r=>{const sh=r.off-r.wa;let k=barAt(r.wa),bs=barStart(k);
+    while(bs<r.wb-1e-6&&k<5000){const be=bs+barLenAt(k),a=Math.max(bs,r.wa),b=Math.min(be,r.wb);
+      if(b>a+1e-9){const m=markAt(k),base=60/(m.bpm*m.unit),cuts=[a,b];
+        P.forEach(([p0,p1])=>{if(p0>a&&p0<b)cuts.push(p0);if(p1>a&&p1<b)cuts.push(p1)});
+        cuts.sort((x,y)=>x-y);for(let i=0;i<cuts.length-1;i++){const x=cuts[i],y=cuts[i+1];if(y-x<1e-9)continue;
+          const held=P.some(([p0,p1])=>x>=p0-1e-6&&y<=p1+1e-6);out.push({p0:x+sh,p1:y+sh,spb:base*(held?2:1)})}}
+      bs=be;k++}});
+  out.sort((x,y)=>x.p0-y.p0);let c=0;out.forEach(g=>{g.c0=c;c+=(g.p1-g.p0)*g.spb});SEG=out;
+}
+function cumAt(p){if(!SEG.length)return p*.75;for(const g of SEG)if(p<g.p1-1e-12)return g.c0+Math.max(0,p-g.p0)*g.spb;const g=SEG.at(-1);return g.c0+(p-g.p0)*g.spb}
+function pAtCum(c){if(!SEG.length)return c/.75;for(const g of SEG){const c1=g.c0+(g.p1-g.p0)*g.spb;if(c<c1)return g.p0+(c-g.c0)/g.spb}const g=SEG.at(-1);return g.p0+(c-g.c0)/g.spb}
+const timeOf=b=>anchorT+cumAt(b)-anchorC;
+const playBeat=()=>ac&&playing?pAtCum(anchorC+ac.currentTime-anchorT):startB;
 const ctx=()=>ac||(ac=new (window.AudioContext||window.webkitAudioContext)());
 function audio(){
   ctx();
@@ -1131,20 +1268,20 @@ function retime(h,endT){
 function fire(e,i){
   const t=Math.max(timeOf(e.b),ac.currentTime);
   if(e.c){const h=click(t,e.acc);fired.push({...h,i,t,c:1,endT:t+.1});return}
-  const bk=bankFor(e.pi),len=(e.s-e.b)*spb;
+  const bk=bankFor(e.pi),len=timeOf(e.s)-timeOf(e.b);
   const out=partG[e.pi],h=bk?sampleVoice(t,e.m,len,e.v0,bk,e.v1,e.pk,out):voice(t,e.m,len,e.v0,e.snd,e.v1,e.pk,out);Object.assign(h,{i,e,endT:timeOf(e.e)+.5});fired.push(h);
 }
 function pump(){
-  if(!playing)return;const now=ac.currentTime,hor=anchorB+(now+.15-anchorT)/spb;
+  if(!playing)return;const now=ac.currentTime,hor=pAtCum(anchorC+now+.15-anchorT);
   while(ei<evs.length&&evs[ei].b<hor){fire(evs[ei],ei);ei++}
   fired=fired.filter(f=>f.endT>now);
 }
 // tempo changed: keep the current beat, re-time what is sounding, re-queue what has not started
 function retempo(){
-  if(!playing){spb=curSpb();return}
+  if(!playing)return;
   const now=ac.currentTime;
-  if(now>anchorT){anchorB+=(now-anchorT)/spb;anchorT=now}
-  spb=curSpb();let back=ei;
+  if(now>anchorT){anchorB=playBeat();anchorT=now}
+  buildSeg();anchorC=cumAt(anchorB);let back=ei;
   fired=fired.filter(f=>{if(f.t>now+.005){f.os.forEach(o=>{try{o.stop(now)}catch(x){}});f.g.disconnect();back=Math.min(back,f.i);return false}return true});
   ei=back;
   fired.forEach(f=>{if(!f.c){retime(f,timeOf(f.e.s));f.endT=timeOf(f.e.e)+.5}});
@@ -1160,7 +1297,7 @@ function play(){
   startW=cursorT;startB=resume&&Math.abs(resume.T-cursorT)<1e-6?resume.P:w2p(cursorT);resume=null;
   if(startB>=totalP-1e-6)startB=0;
   audio();sched=[];evs=[];fired=[];ei=0;
-  const BL=barLen(),u=score.mm.unit,vols=score.parts.map(dynCurve);
+  const vols=score.parts.map(dynCurve);
   // slurred notes join smoothly: legato into the next note, and no extra attack on the notes slurred into
   const LEG=score.parts.map(arr=>{const g=arr.map(()=>0),into=arr.map(()=>0);arr.forEach((n,k)=>{if(n.sl)for(let q=k;q<=Math.min(arr.length-1,k+n.sl);q++){if(q<k+n.sl)g[q]=1;if(q>k)into[q]=1}});return{g,into}});
   runs.forEach(r=>{
@@ -1184,11 +1321,14 @@ function play(){
       if(fresh&&a.includes('marc'))pk=Math.max(pk,v0*2);
       evs.push({b:s0+sh,e:e+sh,s:sEnd+sh,m:midiC(n),v0,v1:vol(sEnd-1e-6),pk,pi,snd:SOUNDS[PARTS[pi].snd]});
     })});
-    for(let b=Math.ceil(r.wa/u-1e-6)*u;b<r.wb-1e-6;b+=u){if(b+sh<startB-1e-6)continue;const q=b/BL;evs.push({b:b+sh,c:1,acc:Math.abs(q-Math.round(q))<1e-6})}
+    // metronome: clicks on the beat note of the mark in force, from each bar's start; the first is accented
+    {let k=barAt(r.wa),bs=barStart(k);while(bs<r.wb-1e-6&&k<5000){const be=bs+barLenAt(k),u=markAt(k).unit;
+      for(let b=bs;b<be-1e-6;b+=u){if(b<r.wa-1e-6||b>=r.wb-1e-6||b+sh<startB-1e-6)continue;evs.push({b:b+sh,c:1,acc:b===bs})}
+      bs=be;k++}}
   });
   evs.sort((x,y)=>x.b-y.b);
   metG.gain.value=metroOn?1:0;
-  anchorB=startB;anchorT=ac.currentTime+.12;spb=curSpb();
+  buildSeg();anchorB=startB;anchorT=ac.currentTime+.12;anchorC=cumAt(startB);lastMk=null;
   playing=true;$('play').textContent='■ Stop';
   clearInterval(pumpT);pumpT=setInterval(pump,25);pump();requestAnimationFrame(tick);
 }
@@ -1228,22 +1368,25 @@ $('sndDel').onclick=async()=>{
   $('sndMsg').textContent=ok?'Downloaded sounds removed from this device. Parts set to recorded sounds keep playing them until you close the page, then download them again next time.':'There were no downloaded sounds saved on this device.';
 };
 $('mmu').innerHTML=MMU.map(([u,nm])=>`<option value="${u}">${nm}</option>`).join('');
+const markObj=key=>key==='mm'?score.mm:score.tm[key];
 function syncTempo(){
-  $('mmu').value=score.mm.unit;$('bpm').value=score.mm.bpm;$('tempo').value=score.mm.bpm;
-  $('mmIco').innerHTML=glyph(mmNote(score.mm.unit),0,-35,3,null).replace(/<rect class="hit"[^>]*>/,'');
+  const m=markNow();
+  $('mmu').value=m.unit;$('bpm').value=m.bpm;$('tempo').value=m.bpm;
+  $('mmIco').innerHTML=glyph(mmNote(m.unit),0,-35,3,null).replace(/<rect class="hit"[^>]*>/,'');
+  $('tmAt').textContent=m.key==='mm'?'':`from bar ${+m.key+1}`;
 }
 function setBpm(v,full){
   v=Math.round(+v);if(!(v>=20&&v<=240))return;
-  score.mm.bpm=v;$('tempo').value=v;if(full)$('bpm').value=v;save();retempo();
-  const t=svg.querySelector('.mmt');if(t)t.textContent='= '+v;
+  const key=markNow().key;markObj(key).bpm=v;$('tempo').value=v;if(full)$('bpm').value=v;save();retempo();
+  const t=svg.querySelector(`.tmk[data-mk="${key}"] .mmt`);if(t)t.textContent='= '+v;
 }
 $('tempo').oninput=e=>setBpm(e.target.value,true);
 $('bpm').oninput=e=>setBpm(e.target.value,false);
-$('bpm').onchange=e=>{const v=Math.max(20,Math.min(240,Math.round(+e.target.value)||score.mm.bpm));setBpm(v,true)};
+$('bpm').onchange=e=>{const v=Math.max(20,Math.min(240,Math.round(+e.target.value)||markNow().bpm));setBpm(v,true)};
 // + and − buttons: one step per press, repeating while held
 [['bpmDn',-1],['bpmUp',1]].forEach(([id,d])=>{
   const b=$(id);let t1=null,t2=null;
-  const step=()=>setBpm(Math.max(20,Math.min(240,score.mm.bpm+d)),true);
+  const step=()=>setBpm(Math.max(20,Math.min(240,markNow().bpm+d)),true);
   const end=()=>{clearTimeout(t1);clearInterval(t2);t1=t2=null};
   b.addEventListener('pointerdown',e=>{e.preventDefault();step();t1=setTimeout(()=>{t2=setInterval(step,70)},400)});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,end));
@@ -1251,7 +1394,7 @@ $('bpm').onchange=e=>{const v=Math.max(20,Math.min(240,Math.round(+e.target.valu
 });
 $('mmu').onchange=e=>{
   const was=playing;if(was)stop(true);
-  score.mm.unit=+e.target.value;save();syncTempo();render();
+  markObj(markNow().key).unit=+e.target.value;save();syncTempo();render();
   if(was)play();
 };
 
@@ -1261,6 +1404,8 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='p'){e.preventDefault();openPrint();return}
   if(e.target.matches('input,select'))return;
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click();return}
+  if((e.ctrlKey||e.metaKey)&&e.key==='c'){e.preventDefault();copySel();return}
+  if((e.ctrlKey||e.metaKey)&&e.key==='v'){e.preventDefault();pasteAt();return}
   if(e.key===' '){e.preventDefault();$('play').click()}
   else if(e.key==='ArrowUp'){e.preventDefault();move(1)}
   else if(e.key==='ArrowDown'){e.preventDefault();move(-1)}
@@ -1270,6 +1415,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='r')$('rest').click();
   else if(e.key==='t')tie();
   else if(e.key==='s')slur();
+  else if(e.key==='p')pause();
   else if('123456'.includes(e.key)&&e.key.length===1){cur.dur=DURS[+e.key-1][0];applyCur('dur')}
   else if(e.key==='m')$('metro').click();
   else if(e.key==='i')setMode(mode==='add'?'pos':'add');

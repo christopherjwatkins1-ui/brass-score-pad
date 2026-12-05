@@ -12,12 +12,19 @@ A browser app for writing and playing back short five-part brass band scores. Yo
 - **Note entry**: tap a stave to add a note to the end of that part. Tap a note to select it, then change its:
   - length, from semibreve to demisemiquaver (dotted or not, or a rest)
   - pitch (↑ ↓) and accidental
-  - tie, slur (select the first note, press Slur, tap the last), tuplet (duplet, triplet, quintuplet, sextuplet, septuplet), articulation (accent, marcato, tenuto, staccato, accent and staccato, tenuto and staccato), dynamic (*pp*–*ff*, *mfp*, *fp*, *ffp*) and hairpin
+  - tie, slur (select the first note, press Slur, tap the last), pause (fermata), tuplet (duplet, triplet, quintuplet, sextuplet, septuplet), articulation (accent, marcato, tenuto, staccato, accent and staccato, tenuto and staccato), dynamic (*pp*–*ff*, *mfp*, *fp*, *ffp*) and hairpin
+- **Copy and paste**: Copy (Ctrl/⌘+C) the selected notes, then Paste (Ctrl/⌘+V) into the bar of the selected note (or the play line).
+  - Paste **replaces** what is there, padding with rests if needed.
+  - Music copied from one part pastes into the selected part; music from several parts pastes into the same parts.
+- **Bar… dialog** for the bar of the selected note (or the play line):
+  - the time signature from that bar;
+  - the tempo (beat note and bpm) from that bar;
+  - inserting an empty bar (rests) before or after it, in that part only or in all parts. An all-parts insert moves later repeat, time signature and tempo marks along.
 - **Selecting several notes**: Ctrl-click (⌘-click on a Mac), Shift-click for a run in one part, or the **Select several** button on touch screens. Length, dot, rest, accidental, articulation, dynamic, hairpin, ↑ ↓, Tie, Slur, Tuplet and Delete then apply to all the selected notes.
 - **Views**:
   - Concert pitch, or transposed parts.
   - Full score, or a single part.
-  - Concert key (G♭–E major) and time signature (4/4, 3/4, 2/4, 6/8).
+  - Concert key (G♭–E major) and opening time signature (4/4, 3/4, 2/4, 6/8). The time signature can change at any bar.
 - **Pages on screen**: at most 10 staves at a time, so 2 systems of the full score, or 10 lines when one part is shown.
   - ◀ Previous / Next ▶ buttons sit above and below the score, and PgUp and PgDn work too.
   - During playback the page turns by itself to follow the play line.
@@ -29,12 +36,14 @@ A browser app for writing and playing back short five-part brass band scores. Yo
   - Printing from the browser's own menu prints the full score as shown.
 - **Score marks**:
   - Bar numbers, from bar 2.
-  - A metronome mark (beat note and bpm), shown above the first stave.
+  - A metronome mark (beat note and bpm), shown above the first stave, and tempo changes shown above the bar where they start.
+  - Pauses (fermatas), over the note or rest in every part at that moment.
   - Start and end repeats, and 1st and 2nd time bars.
 - **Playback** (Web Audio synth):
   - Parts can be muted or unmuted at any time, even while playing, with the speaker beside each part's name on the score or the buttons under "Playing". Loop is available.
   - A gold play line can be set by clicking the score; it follows the music and stays where it stopped.
-  - Live tempo changes: slider, number box, and − / + buttons that repeat while held.
+  - Live tempo changes: slider, number box, and − / + buttons that repeat while held. They edit **the tempo mark in force at the play line** (the opening mark, or a later change, labelled "from bar N").
+  - Tempo changes take effect from their bar, and a pause holds the whole band for twice the paused note's length.
   - Metronome on the beat note.
   - Dynamics, hairpins and articulations change the sound.
   - Repeats are followed, including 1st and 2nd time bars.
@@ -66,6 +75,10 @@ Within `index.html`:
    - help text
 2. **One `<script>` with a block `{ … }`** so nothing leaks to `window`. It is organised in this order:
    - **Constants**:
+     - **Bars and time signatures**:
+       - `score.time` is the opening time signature, and `score.ts` holds changes.
+       - `tsAt(k)` and `barLenAt(k)` give a bar's time signature and length, `barStart(k)` where it starts, `grid(T)` bar starts up to beat `T`, and `barAt(T)` the bar holding beat `T`.
+       - **Never assume one bar length.** There is no `barLen()`; `layout()`, beaming, warnings, `perfRuns()` and the metronome all use these helpers.
      - `S`, `GAP`, `PADT`, `LABW`, `MMH`: stave spacing and layout sizes, in SVG units. `GAP` is a `let` because printing tightens it. `LABW` is the left margin that holds each part's name and mute speaker.
      - `DURS`, `DYN`/`DV`, `ARTS`, `HAIRS`, `MMU`, `KEYS`, `TIMES`: the musical vocabularies.
      - `PARTS`: per-instrument transposition and sound.
@@ -82,7 +95,7 @@ Within `index.html`:
    - **Drawing**: all done by building SVG strings.
      - `artMarks()` draws articulations, stacked outwards from the notehead: the staccato dot nearest, then the tenuto line, then the accent or marcato.
      - `glyph()` draws a note or rest, with ledger lines, accidental, stem, flags, dot and articulation. For a beamed note it draws only the stem, to the end `beamBar()` worked out.
-     - `beamGroups()` and `beamBar()` beam quavers and shorter notes automatically:
+     - `beamGroups(items, ts)` and `beamBar(…, ts)` beam quavers and shorter notes automatically, using that bar's time signature:
        - Notes are grouped by crotchet beat, or by dotted crotchet in 6/8.
        - In 4/4 and 2/4, a half bar of four plain quavers is one group.
        - Rests and notes of a crotchet or longer break a group.
@@ -103,6 +116,11 @@ Within `index.html`:
      - `msel` holds the keys (`'part-index'`) of a multi-selection, with `sel` as its latest note. `pick()` adds to it (Ctrl/⌘, Shift for a run, or the `many` "Select several" mode).
      - **Every edit to selected notes goes through `targets()`**, which returns the multi-selection or the single selected note. `byPart()` groups them by part.
      - `applyCur(f)` applies one palette field (`'dur'`, `'dot'`, `'rest'`, `'acc'` or `'art'`) to every target. It never copies the other fields from the latest note.
+     - **Copy, paste and empty bars**:
+       - `copySel()` stores the selection in `clip`, one contiguous run per part, keeping only the slurs and tuplets inside it.
+       - `pasteAt()` replaces from `barStart(repBar())`.
+       - `insertBar()` inserts `restsFor(bar length)`.
+       - `idxAt()` finds the first note at or after a beat; a note crossing the barline is left whole.
      - `tupArm` and `pend` handle entering tuplets with nothing selected: the next notes added to a part are grouped `n` at a time.
      - `mode` is `'add'` or `'pos'`, and `cursorT` is the play line's written beat.
      - `sync()` updates the controls from that state.
@@ -110,9 +128,15 @@ Within `index.html`:
      - Pointer handlers use `pt()`, `staffAt()` and `setCursorAt()` to work out what was clicked.
    - **Audio**:
      - `perfRuns()` turns repeat marks into the playing order: runs of written bars, with mappings `w2p` and `p2w`.
+     - **Tempo map**:
+       - `markAt(k)` gives the tempo mark in force at bar `k`: `score.mm`, or the latest `score.tm` change.
+       - `pauseSpans()` finds every onset with a paused note (`fe`), held for the shortest paused note there.
+       - `buildSeg()` turns the runs, marks and pauses into segments of performed beats, each with its seconds per crotchet, with pauses at twice the time.
+       - `cumAt()` and `pAtCum()` convert between performed beats and seconds. `timeOf()`, `playBeat()` and the scheduler use them, with `anchorT`/`anchorB`/`anchorC`.
+     - `markNow()` is the mark at the play line, which the tempo controls show and edit. `drawCursor()` re-syncs them when the mark in force changes.
      - `play()` builds an event list for notes and metronome clicks in performed beats.
      - A look-ahead scheduler (`pump` every 25 ms, about 150 ms ahead) fires events through `voice()` (two detuned sawtooths, a low-pass filter and vibrato) and `click()`.
-     - `retempo()` re-anchors beat-to-time on tempo changes, re-times sounding notes (`retime`) and re-queues unstarted ones.
+     - `retempo()` rebuilds the segments and re-anchors beat-to-time on tempo changes, re-times sounding notes (`retime`) and re-queues unstarted ones.
      - `dynCurve()` gives a part's volume at any beat from dynamics and hairpins.
      - **Muting**: each part plays through its own gain node (`partG`). Muted parts are still scheduled, and `toggleMute()` fades that part's gain, so muting and unmuting act at once during playback, even on a sounding note.
      - **Articulations in playback**:
@@ -131,6 +155,7 @@ Within `index.html`:
 ```js
 { title, key /* concert key, -6..4 = flats/sharps */, time: '4/4',
   mm: { unit /* beat note in crotchets: 2, 3, 1, 1.5, .5 */, bpm /* 20–240 */ },
+  ts: { [barIndex>0]: '3/4' } /* time signature changes */, tm: { [barIndex>0]: {unit, bpm} } /* tempo changes */,
   rep: { [barIndex]: { s?:1 /* start repeat */, e?:1 /* end repeat */, v?:1|2 /* time bar */ } },
   snd: ['synth'|'trumpet'|'muted_trumpet'|'french_horn'|'trombone'|'tuba'|'brass_section', … ×5] /* per-part sound */,
   cnt: 'Cornet'|'Trumpet', low: 'Euphonium'|'Baritone'|'Trombone' /* checked by okInst() */, view: 'concert'|'transposed',
@@ -138,7 +163,7 @@ Within `index.html`:
   parts: [ /* 5 arrays of notes, top part first */ ] }
 ```
 
-Each note is `{ d, alt, dur, dot, rest, tie?, sl?, tq?, tg?, art?, dyn?, hair? }`:
+Each note is `{ d, alt, dur, dot, rest, tie?, sl?, tq?, tg?, art?, dyn?, hair?, fe? }` (`fe`: a pause):
 
 - **`d`**: the **concert** diatonic step, where `0` is middle C (C4), `1` is D4, `-7` is C3 and so on.
 - **`alt`**: the **concert** alteration in semitones, from −2 to +2. It is stored in full, not relative to the key signature.
@@ -212,7 +237,7 @@ Every change has to work with touch on a phone (about 360–430 px wide) and a t
 - **Hit-testing** must convert pointer coordinates through `pt()`, which scales from screen pixels to SVG units. The SVG is scaled by `viewBox`, so raw `clientX`/`clientY` are wrong on small screens.
 - **Keyboard shortcuts are extras.** Every action must also be reachable by a visible control.
   - Mouse modifiers: Ctrl/⌘-click adds a note to the selection, and Shift-click selects a run. Touch users use the "Select several" button instead.
-  - Shortcuts: Space (play/stop), `1`–`6` (note length), `D` (dot), `R` (rest), `T` (tie), `S` (slur), `M` (metronome), `I` (switch click mode), PgUp/PgDn (page), ↑ ↓, Backspace/Delete, Esc, Home, and Ctrl/⌘ with Z, S, O or P (P opens the app's Print dialog instead of the browser's).
+  - Shortcuts: Space (play/stop), `1`–`6` (note length), `D` (dot), `R` (rest), `T` (tie), `S` (slur), `P` (pause), `M` (metronome), `I` (switch click mode), PgUp/PgDn (page), ↑ ↓, Backspace/Delete, Esc, Home, and Ctrl/⌘ with Z, C, V, S, O or P (P opens the app's Print dialog instead of the browser's).
   - Shortcuts are ignored while focus is in an input or select.
   - **The Keyboard shortcuts box lists every shortcut.** When you add or change one, update its list (`#keys`) in the same change.
 - **Other expectations**: honour `prefers-reduced-motion`, keep light and dark themes working, and keep `:focus-visible` outlines.
