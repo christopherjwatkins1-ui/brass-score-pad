@@ -18,6 +18,15 @@ A browser app for writing and playing back short five-part brass band scores. Yo
   - Concert pitch, or transposed parts.
   - Full score, or a single part.
   - Concert key (G♭–E major) and time signature (4/4, 3/4, 2/4, 6/8).
+- **Pages on screen**: at most 10 staves at a time, so 2 systems of the full score, or 10 lines when one part is shown.
+  - ◀ Previous / Next ▶ buttons sit above and below the score, and PgUp and PgDn work too.
+  - During playback the page turns by itself to follow the play line.
+  - Adding a note shows the page it went on.
+- **Printing** (Print…, or Ctrl/⌘+P): A4 portrait, laid out separately from the screen.
+  - What can be printed: the full score (concert pitch or transposed, chosen when printing), any single part, or all parts one after another.
+  - Parts always print transposed in treble clef.
+  - Pages have the title and page numbers. A full score fits about 3 systems per page, and a part about 10 lines.
+  - Printing from the browser's own menu prints the full score as shown.
 - **Score marks**:
   - Bar numbers, from bar 2.
   - A metronome mark (beat note and bpm), shown above the first stave.
@@ -57,7 +66,7 @@ Within `index.html`:
    - help text
 2. **One `<script>` with a block `{ … }`** so nothing leaks to `window`. It is organised in this order:
    - **Constants**:
-     - `S`, `GAP`, `PADT`, `LABW`, `MMH`: stave spacing and layout sizes, in SVG units. `LABW` is the left margin that holds each part's name and mute speaker.
+     - `S`, `GAP`, `PADT`, `LABW`, `MMH`: stave spacing and layout sizes, in SVG units. `GAP` is a `let` because printing tightens it. `LABW` is the left margin that holds each part's name and mute speaker.
      - `DURS`, `DYN`/`DV`, `ARTS`, `HAIRS`, `MMU`, `KEYS`, `TIMES`: the musical vocabularies.
      - `PARTS`: per-instrument transposition and sound.
    - **Pitch helpers**:
@@ -81,7 +90,13 @@ Within `index.html`:
        - Semiquavers and demisemiquavers get extra beams, and a lone short note in a group gets a stub.
      - `clef()` and `keysig()` draw the stave start.
      - `layout()` splits each part into bars and gives shared horizontal positions to beats that line up across parts.
-     - `render()` wraps bars into lines (systems) and draws staves, notes, barlines, repeats, time bars, bar numbers, ties, slurs, dynamics, hairpins, the metronome mark and the play line. It also stores the hit-testing geometry in `L`.
+     - `build(W, {PP, page, print})` lays out the whole score at width `W`, wraps bars into lines (systems) and **draws only one page** of `PP` systems. Lines on other pages only add their columns (with `pg`) to `COLS`, which the play line and page turns use. It draws staves, notes, barlines, repeats, time bars, bar numbers, ties, slurs, dynamics, hairpins, the metronome mark and the play line. It returns the SVG and the geometry: `COLS`, `barPg` (each bar's page), `nPages`, and so on.
+       - Ties, slurs and hairpins that cross a page turn are drawn up to the page edge, or from the line start.
+       - With `print`, nothing interactive is drawn: no selection, mute speakers, play line or faded parts.
+     - `render()` draws the current `page` for the screen, using `pageSize()` (`MAXST` = 10 staves), stores the result in `L` for hit-testing, and updates the pagers. `drawCursor()` turns the page while playing; `setPage()` turns it on request.
+     - **Printing**: `buildPrint(what, pitch)` sets the view, shows one part or all parts, sets a tighter `GAP`, then calls `build()` at `PW`×`PH` units (A4 less 12 mm margins) for each page into `#print`.
+       - On screen, `#print` is hidden. In print, the `@media print` rules hide everything else.
+       - `printing` stops the `beforeprint` fallback (print the full score as shown) from replacing pages that Print… has just laid out.
    - **UI state and controls**:
      - `cur` holds the palette settings for the next note.
      - `sel` is the selected note, and `arm` holds one-shot dynamic or hairpin choices.
@@ -196,7 +211,7 @@ Every change has to work with touch on a phone (about 360–430 px wide) and a t
 - **Hit-testing** must convert pointer coordinates through `pt()`, which scales from screen pixels to SVG units. The SVG is scaled by `viewBox`, so raw `clientX`/`clientY` are wrong on small screens.
 - **Keyboard shortcuts are extras.** Every action must also be reachable by a visible control.
   - Mouse modifiers: Ctrl/⌘-click adds a note to the selection, and Shift-click selects a run. Touch users use the "Select several" button instead.
-  - Shortcuts: Space (play/stop), `1`–`6` (note length), `D` (dot), `R` (rest), `T` (tie), `S` (slur), `M` (metronome), `I` (switch click mode), ↑ ↓, Backspace/Delete, Esc, Home, and Ctrl/⌘ with Z, S or O.
+  - Shortcuts: Space (play/stop), `1`–`6` (note length), `D` (dot), `R` (rest), `T` (tie), `S` (slur), `M` (metronome), `I` (switch click mode), PgUp/PgDn (page), ↑ ↓, Backspace/Delete, Esc, Home, and Ctrl/⌘ with Z, S, O or P (P opens the app's Print dialog instead of the browser's).
   - Shortcuts are ignored while focus is in an input or select.
   - **The Keyboard shortcuts box lists every shortcut.** When you add or change one, update its list (`#keys`) in the same change.
 - **Other expectations**: honour `prefers-reduced-motion`, keep light and dark themes working, and keep `:focus-visible` outlines.
