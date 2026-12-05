@@ -12,7 +12,7 @@ A browser app for writing and playing back short five-part brass band scores. Yo
 - **Note entry**: tap a stave to add a note to the end of that part. Tap a note to select it, then change its:
   - length, from semibreve to demisemiquaver (dotted or not, or a rest)
   - pitch (↑ ↓) and accidental
-  - tie, slur (select the first note, press Slur, tap the last), tuplet (duplet, triplet, quintuplet, sextuplet, septuplet), articulation (accent, staccato, both), dynamic (*pp*–*ff*, *mfp*, *fp*, *ffp*) and hairpin
+  - tie, slur (select the first note, press Slur, tap the last), tuplet (duplet, triplet, quintuplet, sextuplet, septuplet), articulation (accent, marcato, tenuto, staccato, accent and staccato, tenuto and staccato), dynamic (*pp*–*ff*, *mfp*, *fp*, *ffp*) and hairpin
 - **Selecting several notes**: Ctrl-click (⌘-click on a Mac), Shift-click for a run in one part, or the **Select several** button on touch screens. Length, dot, rest, accidental, articulation, dynamic, hairpin, ↑ ↓, Tie, Slur, Tuplet and Delete then apply to all the selected notes.
 - **Views**:
   - Concert pitch, or transposed parts.
@@ -23,7 +23,7 @@ A browser app for writing and playing back short five-part brass band scores. Yo
   - A metronome mark (beat note and bpm), shown above the first stave.
   - Start and end repeats, and 1st and 2nd time bars.
 - **Playback** (Web Audio synth):
-  - Parts can be muted. Loop is available.
+  - Parts can be muted or unmuted at any time, even while playing, with the speaker beside each part's name on the score or the buttons under "Playing". Loop is available.
   - A gold play line can be set by clicking the score; it follows the music and stays where it stopped.
   - Live tempo changes: slider, number box, and − / + buttons that repeat while held.
   - Metronome on the beat note.
@@ -51,12 +51,13 @@ Within `index.html`:
    - header
    - palette and settings toolbars
    - the score "stand" (`<svg id="score">`)
+   - a collapsible **Keyboard shortcuts** box (`<details id="keys">`), right-aligned under the score
    - transport: play, metronome, tempo
    - click mode, mixer, edit and file buttons
    - help text
 2. **One `<script>` with a block `{ … }`** so nothing leaks to `window`. It is organised in this order:
    - **Constants**:
-     - `S`, `GAP`, `PADT`, `LABW`, `MMH`: stave spacing and layout sizes, in SVG units.
+     - `S`, `GAP`, `PADT`, `LABW`, `MMH`: stave spacing and layout sizes, in SVG units. `LABW` is the left margin that holds each part's name and mute speaker.
      - `DURS`, `DYN`/`DV`, `ARTS`, `HAIRS`, `MMU`, `KEYS`, `TIMES`: the musical vocabularies.
      - `PARTS`: per-instrument transposition and sound.
    - **Pitch helpers**:
@@ -70,6 +71,7 @@ Within `index.html`:
      - `save()` writes to `localStorage`.
      - `change(fn)` is the one way to edit the score with undo. It pushes history, runs `fn`, saves and re-renders.
    - **Drawing**: all done by building SVG strings.
+     - `artMarks()` draws articulations, stacked outwards from the notehead: the staccato dot nearest, then the tenuto line, then the accent or marcato.
      - `glyph()` draws a note or rest, with ledger lines, accidental, stem, flags, dot and articulation. For a beamed note it draws only the stem, to the end `beamBar()` worked out.
      - `beamGroups()` and `beamBar()` beam quavers and shorter notes automatically:
        - Notes are grouped by crotchet beat, or by dotted crotchet in 6/8.
@@ -97,6 +99,10 @@ Within `index.html`:
      - A look-ahead scheduler (`pump` every 25 ms, about 150 ms ahead) fires events through `voice()` (two detuned sawtooths, a low-pass filter and vibrato) and `click()`.
      - `retempo()` re-anchors beat-to-time on tempo changes, re-times sounding notes (`retime`) and re-queues unstarted ones.
      - `dynCurve()` gives a part's volume at any beat from dynamics and hairpins.
+     - **Muting**: each part plays through its own gain node (`partG`). Muted parts are still scheduled, and `toggleMute()` fades that part's gain, so muting and unmuting act at once during playback, even on a sounding note.
+     - **Articulations in playback**:
+       - staccato plays half length, tenuto and staccato three quarters, marcato slightly short, and tenuto full length;
+       - accents start louder, and marcato louder still.
      - Slurred notes are played legato, running into the next note, and the notes slurred into get no extra attack.
      - **Recorded sounds**:
        - `loadSound(name)` fetches an instrument file, using the browser's Cache Storage (`bsp-sounds-v1`) so each sound downloads once per device. It reads the base64 MP3 notes out of the file with a regular expression, never `eval`, and decodes them.
@@ -129,7 +135,9 @@ Each note is `{ d, alt, dur, dot, rest, tie?, sl?, tq?, tg?, art?, dyn?, hair? }
   - Groups never overlap. `tupAt()` finds a note's group; `makeTup()` and `clearTup()` create and remove groups.
   - **Delete notes through `delAt()`**, which shortens any slur or tuplet group the note belonged to.
   - A tuplet number is drawn on the stem side, with a bracket unless the group is exactly one beamed group.
-- **`art`**: `'acc'`, `'stac'` or `'acc-stac'`. **`dyn`** is one of `DYN`. **`hair`** is `'<'` or `'>'`, running to the next dynamic marking.
+- **`art`**: one of the values in `ARTS`: `'acc'`, `'marc'`, `'ten'`, `'stac'`, `'acc-stac'` or `'ten-stac'`. **`dyn`** is one of `DYN`. **`hair`** is `'<'` or `'>'`, running to the next dynamic marking.
+
+Loading a file must put the file's title into the title box *before* calling `change()`, because `save()` copies the box into the score.
 
 There are no bar objects: bars are worked out from the running beat total and `barLen()`. Saved files are `{ app: 'brass-score-pad', version: 1, score }`. Whenever you add a field:
 
@@ -190,6 +198,7 @@ Every change has to work with touch on a phone (about 360–430 px wide) and a t
   - Mouse modifiers: Ctrl/⌘-click adds a note to the selection, and Shift-click selects a run. Touch users use the "Select several" button instead.
   - Shortcuts: Space (play/stop), `1`–`6` (note length), `D` (dot), `R` (rest), `T` (tie), `S` (slur), `M` (metronome), `I` (switch click mode), ↑ ↓, Backspace/Delete, Esc, Home, and Ctrl/⌘ with Z, S or O.
   - Shortcuts are ignored while focus is in an input or select.
+  - **The Keyboard shortcuts box lists every shortcut.** When you add or change one, update its list (`#keys`) in the same change.
 - **Other expectations**: honour `prefers-reduced-motion`, keep light and dark themes working, and keep `:focus-visible` outlines.
 
 ## Working on it
