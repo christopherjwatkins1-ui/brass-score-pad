@@ -169,6 +169,9 @@ Each note is `{ d, alt, dur, dot, rest, tie?, sl?, tq?, tg?, art?, dyn?, hair?, 
 - **`alt`**: the **concert** alteration in semitones, from −2 to +2. It is stored in full, not relative to the key signature.
 - **`dur`**: the written length in crotchets (4, 2, 1, .5, .25, .125). `dot` makes it 1.5 times as long. **Always use `beats(n)` for the actual length**, because it also applies the tuplet ratio.
 - **`tie`**: ties the note to the next note in the same part. It only takes effect when the next note is the same pitch (`tied()`).
+  - **Ties into a 2nd time bar**: `tieIns()` finds, for each 2nd time bar, a tied note ending where the 1st time bar starts, whose pitch matches the 2nd time bar's first note. There is no extra field; it is worked out from the tie and the repeat marks.
+    - **Drawing**: a short tie leads into the 2nd time bar's note. A tie that only goes into the 2nd time bar draws a stub and gives no warning.
+    - **Playback**: `play()` extends the tied note across the jump (`TIr`) and doesn't strike the 2nd time note again (`SKIP`).
 - **`sl`**: on the first note of a slur, the number of following notes it covers. Slurs never overlap, and `del()` shortens or removes them when notes are deleted. `slurAt()` finds the slur covering a note.
 - **`tq`**: on every note of a tuplet, `[n, m]` meaning n notes in the time of m. The kinds are listed in `TUPS`: 2:3, 3:2, 5:4, 6:4 and 7:4.
 - **`tg`**: on the first note of a tuplet group, how many notes the group covers.
